@@ -1364,6 +1364,9 @@ body.is-shared .entry-name{pointer-events:none;background:transparent;border-col
 .cb-hist:disabled{opacity:.35;cursor:default}
 .cb-help:hover,.cb-help[aria-expanded="true"]{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
 .cb-hint{margin:0;font-size:12px;color:var(--muted);min-height:1em}
+#paste-bar .colour-bar{margin:0 0 8px;transition:opacity .13s}
+#paste-bar .colour-bar.resting{opacity:.45;pointer-events:none}
+.pb-line{margin:0;font-size:12px;color:var(--faint)}
 .cb-hint.warn{color:var(--bad)}
 .cb-ask{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink)}
 .cb-ask input,.cb-chip input,.cb-new{
@@ -1661,6 +1664,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       </div>
       <label class="eyebrow" for="paste" style="display:block;margin-top:16px">Your word list</label>
       <p class="entry-help">One pair per line, split by an equals sign with a single space on each side &mdash; <code class="lit-eg">hacer = to do</code>. Nothing else separates a word from its meaning.</p>
+      <div id="paste-bar"></div>
       <div class="editor" id="editor">
         <div class="hl parts" id="paste-hl" aria-hidden="true"></div>
         <textarea id="paste" spellcheck="false" placeholder="hacer = to do&#10;decir = to say&#10;ser = to be"></textarea>
@@ -3929,8 +3933,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
 
   function drawUndo() {
-    document.querySelectorAll(".cb-undo").forEach(function (b) { b.disabled = !undoStack.length; });
-    document.querySelectorAll(".cb-redo").forEach(function (b) { b.disabled = !redoStack.length; });
+    document.querySelectorAll(".colour-bar:not(.own-hist) .cb-undo").forEach(function (b) { b.disabled = !undoStack.length; });
+    document.querySelectorAll(".colour-bar:not(.own-hist) .cb-redo").forEach(function (b) { b.disabled = !redoStack.length; });
   }
 
   document.addEventListener("keydown", function (e) {
@@ -3987,6 +3991,12 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   ------------------------------------------------- */
   function colourBar(row, startSide) {
     var side = startSide;
+    var colName = row.colName || columnName;
+    // A setting changed that the text doesn't hold: keep it.
+    function touched() {
+      if (row.touched) row.touched();
+      else { deck.sample = false; saveSoon(); }
+    }
     var el = document.createElement("div");
     el.className = "colour-bar";
 
@@ -4003,13 +4013,14 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     ["a", "b"].forEach(function (sd) {
       var b = document.createElement("button");
       b.type = "button";
-      b.textContent = columnName(sd);
+      b.textContent = colName(sd);
       b.addEventListener("mousedown", function (e) { e.preventDefault(); });
       b.addEventListener("click", function () { target(sd); row.boxes[sd].input.focus({ preventScroll: true }); });
       colBtn[sd] = b;
       cols.appendChild(b);
     });
-    head.appendChild(cols);
+    // One box holding both columns says by the selection which one it is.
+    if (!row.oneBox) head.appendChild(cols);
 
     function action(cls, label, title, run) {
       var b = document.createElement("button");
@@ -4033,15 +4044,18 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     helpBtn.title = "How the colours work";
     helpBtn.setAttribute("aria-label", "How the colours work");
     helpBtn.setAttribute("aria-expanded", "false");
-    [["cb-undo", "\u21B6", "Undo (Ctrl+Z)", function () { undo(); }],
-     ["cb-redo", "\u21B7", "Redo (Ctrl+Y)", function () { redo(); }]].forEach(function (u, i) {
+    // Something with a history of its own keeps it; a word row uses the page's.
+    var hist = row.history || { undo: undo, redo: redo };
+    if (row.history) el.classList.add("own-hist");
+    [["cb-undo", "\u21B6", "Undo (Ctrl+Z)", function () { hist.undo(); }],
+     ["cb-redo", "\u21B7", "Redo (Ctrl+Y)", function () { hist.redo(); }]].forEach(function (u, i) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "cb-hist " + u[0] + (i ? "" : " first");
       b.textContent = u[1];
       b.title = u[2];
       b.setAttribute("aria-label", u[2]);
-      b.disabled = i ? !redoStack.length : !undoStack.length;
+      b.disabled = row.history ? false : i ? !redoStack.length : !undoStack.length;
       b.addEventListener("mousedown", function (e) { e.preventDefault(); });
       b.addEventListener("click", u[3]);
       head.appendChild(b);
@@ -4092,7 +4106,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
     function needSelection() {
       var sel = selection();
-      if (!sel) { say("Select part of the " + columnName(side) + " word first.", true); return null; }
+      if (!sel) { say("Select part of the " + colName(side) + " word first.", true); return null; }
       if (!balanced(sel.text)) { say("Select whole parts: a selection can't cut a bracket in half.", true); return null; }
       return sel;
     }
@@ -4251,7 +4265,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         var newKey = groupKeys(next)[gi];
         setOnly(row.pair, sd, oldKey, false);
         if (newKey) setOnly(row.pair, sd, newKey, true);
-        saveSoon();
+        touched();
         refresh();
       }
     }
@@ -4451,7 +4465,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       ["a", "b"].forEach(function (sd) {
         var t = row.boxes[sd].input.value, parts = readParts(t);
         var groups = parts.groups, keys = groupKeys(t);
-        if (groups.length > 1) several.push(columnName(sd));
+        if (groups.length > 1) several.push(colName(sd));
 
         groups.forEach(function (g, gi) {
           any = true;
@@ -4460,7 +4474,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
           var label = document.createElement("span");
           label.className = "cb-glabel " + shadeOf(g, gi);
-          label.textContent = "Either-or " + (gi + 1) + (g.kind === "gender" ? " (gender)" : "") + " · " + columnName(sd);
+          label.textContent = "Either-or " + (gi + 1) + (g.kind === "gender" ? " (gender)" : "") + " · " + colName(sd);
           line.appendChild(label);
 
           g.opts.forEach(function (o, oi) {
@@ -4491,8 +4505,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
             : "One choice is right, and so are all of them typed as written (with / , or 'or'). Click to allow only one.";
           mode.addEventListener("click", function () {
             setOnly(row.pair, sd, keys[gi], !only);
-            deck.sample = false;
-            saveSoon();
+            touched();
             refresh();
           });
           line.appendChild(mode);
@@ -4514,7 +4527,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
           line.className = "cb-group";
           var label = document.createElement("span");
           label.className = "cb-glabel cb-optlabel";
-          label.textContent = "Optional · " + columnName(sd);
+          label.textContent = "Optional · " + colName(sd);
           var shown = document.createElement("span");
           shown.className = "cb-preview";
           shown.innerHTML = partsHTML(t.slice(pr.o, pr.c + 1));
@@ -8152,16 +8165,18 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  function renderLine(raw) {
+  // marks: the parts being chosen for an either-or on this line, {side, parts}.
+  function renderLine(raw, marks) {
     var pair = splitStrict(raw);
     if (!pair) return '<span class="t-bad">' + esc(raw) + "</span>";
+    var mk = function (sd) { return marks && marks.side === sd ? marks.parts : undefined; };
     // The trimmed edges are put back verbatim: the overlay has to hold the
     // same number of characters as the textarea or the two stop lining up.
     var lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
     return esc(lead) +
-      partsHTML(pair.a) +
+      partsHTML(pair.a, mk("a")) +
       '<span class="t-plain">' + esc(SEP) + "</span>" +
-      partsHTML(pair.b) +
+      partsHTML(pair.b, mk("b")) +
       esc(trail);
   }
 
@@ -8178,7 +8193,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       if (fix.active && fix.changed[i]) {
         return '<span class="t-fix" data-line="' + i + '">' + (raw ? esc(raw) : "&nbsp;") + "</span>";
       }
-      return renderLine(raw);
+      return renderLine(raw, pasteMarks && pasteMarks.index === i ? pasteMarks : null);
     }).join("\n");
     // A value ending in a newline draws one more empty row in the textarea;
     // pre-wrap will not, without something on it.
@@ -8216,6 +8231,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   function setFixUI() {
     var n = countChanges();
+    // The lines are only on offer while they're red: nothing to colour yet.
+    if (pasteBar) pasteBar.el.classList.toggle("resting", fix.active);
     FIXBTN.textContent = fix.active
       ? "Keep " + n + (n === 1 ? " change" : " changes")
       : "Auto-format";
@@ -8289,6 +8306,130 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     renderHighlight();
   });
   PASTE.addEventListener("scroll", function () { HL.scrollTop = PASTE.scrollTop; });
+
+  /* ---------------- the colour bar over the list ----------------
+     The bar a word has on its quiz's page, here working on the line the
+     cursor is in. Which column it acts on comes from where the selection
+     sits: left of " = " is the first column, right of it the second. Its
+     changes go in the way typing does, so Ctrl+Z in the box takes them
+     back in turn with everything typed there.
+
+     "One only" isn't written in the text, so it is kept beside the list,
+     by the words of the line, and given to the quiz when it is built. */
+  var pasteOnly = [];        // {a, b, only}
+  var pasteMarks = null;     // {index, side, parts}: an either-or being chosen
+  var pasteBar = null;
+
+  // The line the cursor is in, and where each column's words start.
+  function pasteLine() {
+    var v = PASTE.value, at = PASTE.selectionStart || 0;
+    var ls = v.lastIndexOf("\n", at - 1) + 1, le = v.indexOf("\n", at);
+    if (le < 0) le = v.length;
+    var raw = v.slice(ls, le), pair = splitStrict(raw), lead = raw.match(/^\s*/)[0].length;
+    return {
+      index: v.slice(0, ls).split("\n").length - 1, raw: raw, pair: pair,
+      at: pair ? { a: ls + lead, b: ls + lead + pair.a.length + SEP.length } : null
+    };
+  }
+
+  // Where the selection is in one column's words; nothing when it isn't
+  // wholly inside them.
+  function pasteSel(side, i) {
+    var l = pasteLine();
+    if (!l.pair) return null;
+    var s = l.at[side], e = s + l.pair[side].length;
+    if (PASTE.selectionStart < s || PASTE.selectionEnd > e) return null;
+    return i - s;
+  }
+
+  // Stands in for a word box: one column of the line the cursor is in.
+  function pasteBox(side) {
+    return {
+      get value() { var l = pasteLine(); return l.pair ? l.pair[side] : ""; },
+      get selectionStart() { return pasteSel(side, PASTE.selectionStart); },
+      get selectionEnd() { return pasteSel(side, PASTE.selectionEnd); },
+      focus: function (o) { PASTE.focus(o); }
+    };
+  }
+
+  function onlyFor(pair, make) {
+    var rec = pasteOnly.filter(function (r) { return r.a === pair.a && r.b === pair.b; })[0];
+    if (!rec && make) { rec = { a: pair.a, b: pair.b }; pasteOnly.push(rec); }
+    return rec || null;
+  }
+
+  var pasteRow = {
+    boxes: { a: { input: pasteBox("a") }, b: { input: pasteBox("b") } },
+    oneBox: true,
+    colName: function (side) {
+      return $("new-lang-" + side).value.trim() || (side === "a" ? "Column A" : "Column B");
+    },
+    touched: function () {},
+    history: {
+      undo: function () { PASTE.focus({ preventScroll: true }); document.execCommand("undo"); },
+      redo: function () { PASTE.focus({ preventScroll: true }); document.execCommand("redo"); }
+    },
+    // A new text for one column of the line, put in as if typed.
+    set: function (side, text) {
+      var l = pasteLine();
+      if (!l.pair || PASTE.readOnly) return;
+      var next = { a: l.pair.a, b: l.pair.b };
+      next[side] = text;
+      var rec = onlyFor(l.pair, false);
+      if (rec) { rec.a = next.a; rec.b = next.b; }
+      var s = l.at.a, e = l.at.b + l.pair.b.length, line = next.a + SEP + next.b;
+      PASTE.focus({ preventScroll: true });
+      PASTE.setSelectionRange(s, e);
+      if (!document.execCommand("insertText", false, line)) {
+        PASTE.setRangeText(line, s, e, "end");
+        renderHighlight();
+      }
+      pasteFollow();
+      pasteBar.refresh();
+    },
+    mark: function (side, parts) {
+      pasteMarks = side ? { index: pasteLine().index, side: side, parts: parts } : null;
+      renderHighlight();
+    }
+  };
+  Object.defineProperty(pasteRow, "pair", {
+    get: function () { var l = pasteLine(); return l.pair ? onlyFor(l.pair, true) : null; }
+  });
+
+  var pasteNote = document.createElement("p");
+  pasteNote.className = "pb-line";
+
+  /* The cursor moved or the text changed: follow it. Typing in a line
+     keeps its "one only" settings with it, as long as the either-or is
+     still the same one. */
+  var pasteSeen = null;
+  function pasteFollow() {
+    var l = pasteLine();
+    if (l.pair) {
+      if (PASTE.selectionStart >= l.at.b) pasteBar.target("b");
+      else if (PASTE.selectionEnd <= l.at.a + l.pair.a.length) pasteBar.target("a");
+    }
+    if (pasteSeen && pasteSeen.raw === l.raw && pasteSeen.index === l.index) return;
+    if (pasteSeen && pasteSeen.pair && l.pair && pasteSeen.index === l.index) {
+      var rec = onlyFor(pasteSeen.pair, false);
+      if (rec && !onlyFor(l.pair, false)) { rec.a = l.pair.a; rec.b = l.pair.b; }
+    }
+    pasteSeen = l;
+    pasteNote.textContent = !PASTE.value.trim() ? ""
+      : l.pair ? "Line " + (l.index + 1) + ": select part of either side, then say what it is."
+      : l.raw.trim() ? "Line " + (l.index + 1) + " needs “ = ” before it can be coloured."
+      : "Click into a line to colour it.";
+    pasteBar.refresh();
+  }
+
+  pasteBar = colourBar(pasteRow, "b");
+  pasteBar.el.insertBefore(pasteNote, pasteBar.el.querySelector(".cb-hint"));
+  $("paste-bar").appendChild(pasteBar.el);
+  pasteFollow();
+  PASTE.addEventListener("input", pasteFollow);
+  document.addEventListener("selectionchange", function () {
+    if (document.activeElement === PASTE) pasteFollow();
+  });
   // The box is resizable by its corner grip, and a scrollbar can come and
   // go as lines are added, so width is re-measured rather than assumed.
   if (window.ResizeObserver) new ResizeObserver(syncMetrics).observe(PASTE);
@@ -8334,7 +8475,16 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // waiting for a second button that was easy to walk away without
     // pressing, and the page stays where it is: an announcement with the
     // way in on it, instead of being taken somewhere.
-    res.pairs.forEach(function (p) { p.a = addedEndings(p.a); p.b = addedEndings(p.b); });
+    res.pairs.forEach(function (p) {
+      var rec = onlyFor(p, false);
+      p.a = addedEndings(p.a);
+      p.b = addedEndings(p.b);
+      if (rec && rec.only) ["a", "b"].forEach(function (sd) {
+        var live = groupKeys(p[sd]);
+        var keep = (rec.only[sd] || []).filter(function (k) { return live.indexOf(k) >= 0; });
+        if (keep.length) { p.only = p.only || {}; p.only[sd] = keep; }
+      });
+    });
     var built = {
       title: $("quiz-name").value.trim() || "Typed list",
       langA: $("new-lang-a").value.trim() || "Column A",
@@ -8350,7 +8500,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     $("quiz-name").value = "";
     $("new-lang-a").value = "";
     $("new-lang-b").value = "";
+    pasteOnly = [];
+    pasteMarks = null;
     renderHighlight();
+    pasteFollow();
     announceBuilt(built);
   });
 
@@ -10924,7 +11077,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
 })();
 </script>
-<p class="build-stamp">build 61262a2f</p>
+<p class="build-stamp">build f95d53c9</p>
 
 <div class="update-nudge" id="update-nudge" role="status" hidden>
   <span>A new version is ready.</span>

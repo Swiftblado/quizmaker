@@ -1,4 +1,4 @@
-const CACHE = "quizmaker-61262a2f";
+const CACHE = "quizmaker-f95d53c9";
 const SHELL = ["./", "./index.html", "./icon.svg", "./icon-192.png", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
