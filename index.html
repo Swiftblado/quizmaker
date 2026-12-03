@@ -247,6 +247,45 @@ button{font:inherit;color:inherit}
 .saved-name::placeholder{color:var(--faint);font-style:italic}
 .deck-meta{font-size:13px;color:var(--muted);margin-top:2px}
 .pairs{list-style:none;margin:0;padding:0;max-height:min(52vh,420px);overflow-y:auto}
+/* ---- sub-sections ---- */
+.pair-lead{display:flex;align-items:center;gap:4px;align-self:center}
+.sec-grip{cursor:grab;touch-action:none;user-select:none;color:var(--faint);font-size:13px;letter-spacing:-3px;padding:2px 5px 2px 1px;border-radius:5px;line-height:1}
+.sec-grip:hover{color:var(--ink);background:var(--surface-2)}
+.pairs:not(.has-secs) .sec-grip,.geo-chips:not(.has-secs) .sec-grip{display:none}
+.pair.in-sec{padding-left:34px}
+.sec-head{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;border-bottom:1px solid var(--rule);background:var(--surface-2);list-style:none}
+.sec-none{padding:8px 18px 4px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);list-style:none;border-bottom:1px solid var(--rule-soft)}
+.sec-fold{border:0;background:none;cursor:pointer;color:var(--muted);padding:2px;display:inline-flex;border-radius:5px}
+.sec-fold svg{transition:transform .15s}
+.sec-head.closed .sec-fold svg{transform:rotate(-90deg)}
+.sec-name{flex:1;min-width:0;font:inherit;font-weight:700;font-size:14.5px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px}
+.sec-name:hover{border-color:var(--rule)}
+.sec-name:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.sec-count{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sec-tools{display:flex;align-items:center;gap:4px}
+.sec-intro-btn{padding:4px 8px;border-radius:6px;border:1px solid var(--rule);background:transparent;color:var(--faint);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sec-intro-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.sec-kill{padding:6px 8px;border:none;background:transparent;color:var(--faint);cursor:pointer;border-radius:6px;font-size:15px;line-height:1}
+.sec-kill:hover{background:var(--bad-soft);color:var(--bad)}
+.sec-empty{padding:10px 18px 12px 34px;font-size:12.5px;color:var(--faint);font-style:italic;list-style:none;border-bottom:1px solid var(--rule-soft)}
+.sec-drop-on{outline:2px dashed var(--accent);outline-offset:-3px;background:var(--accent-soft)}
+.sec-ghost{position:fixed;z-index:200;pointer-events:none;padding:5px 10px;border-radius:7px;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+body.sec-dragging,body.sec-dragging *{cursor:grabbing !important;user-select:none}
+.geo-sec{flex-basis:100%;border:1px solid var(--rule-soft);border-radius:10px;overflow:hidden;margin-top:4px}
+.geo-sec .sec-head{border-bottom:none}
+.geo-sec-body{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;min-height:16px}
+.geo-sec-body:empty::after{content:"Drag places here";font-size:12.5px;color:var(--faint);font-style:italic}
+.geo-sec-loose .sec-none{border-bottom:none;padding:6px 10px 0}
+.geo-chip .sec-grip{padding:2px 3px 2px 0}
+/* The section a round is in, at the top of the round. */
+.sec-label{text-align:center;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.sec-label b{color:var(--ink)}
+.sec-intro{text-align:center;padding:44px 20px 40px}
+.sec-intro h2{margin:6px 0 22px;font-size:28px}
+body.is-shared .sec-tools,body.is-shared .sec-grip,body.is-shared #btn-add-sec,body.is-shared #geo-add-sec{display:none !important}
+.m-f.m-off{pointer-events:none}
+.m-f.m-off .m-shape,.m-f.m-off .m-edge{fill:var(--land) !important;stroke:var(--land) !important}
+.m-f.m-off.m-dot,.m-f.m-off.m-line{display:none}
 /* What the two columns are called. A heading that is also the place it is
    said: the names were only ever shown, never asked for. */
 .pair-head{
@@ -965,6 +1004,16 @@ button{font:inherit;color:inherit}
 .quiz-card.is-shared .card-share button{color:var(--ok)}
 
 .share-scrim{position:fixed;inset:0;background:rgba(10,14,24,.38);z-index:40}
+.link-btn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--faint)}
+.link-btn.on::before{background:var(--ok)}
+.link-btn.busy::before{background:var(--almost)}
+.link-btn.err::before{background:var(--bad)}
+.link-choices{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.link-choices .btn{justify-content:flex-start;text-align:left}
+.link-code{display:flex;gap:6px;margin-top:10px}
+.link-code input{flex:1;min-width:0;font:12.5px ui-monospace,Consolas,monospace;padding:7px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--surface-2);color:var(--ink)}
+.link-warn{color:var(--bad) !important;font-weight:600}
+body.is-shared #link-btn{display:none !important}
 .share-panel{
   position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);
   width:min(560px,calc(100vw - 32px));max-height:min(80vh,620px);overflow:auto;
@@ -1101,7 +1150,7 @@ body.is-shared .entry-name{pointer-events:none;background:transparent;border-col
 /* The pointer on a dot draws a ring round it, standing clear of the dot
    rather than sitting on its edge, so the dot itself is not redrawn. */
 .m-halo{display:none;fill:none;stroke:#000;stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:none}
-@media (hover:hover){ .m-dot:hover .m-halo{display:block} }
+@media (hover:hover){ .m-dot.is-hover .m-halo{display:block} }
 .m-pip{display:none;stroke:var(--pick-edge);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
 .m-dot.is-ok .m-pip{display:block;fill:#000}
 .m-dot.is-late .m-pip{display:block;fill:var(--almost)}
@@ -1121,9 +1170,9 @@ body.is-shared .entry-name{pointer-events:none;background:transparent;border-col
 /* Only a place still to be found lights up. One already answered is
    settled, and lighting it again says something happened when it did not. */
 @media (hover:hover){
-  .m-f.unfound.m-poly:hover .m-shape,.m-f.unfound.m-dot:hover .m-shape{fill:var(--accent-soft)}
-  .m-f.unfound.m-poly:hover .m-shape{stroke:var(--accent-soft)}
-  .m-f.unfound.m-line:hover .m-shape{stroke:var(--accent)}
+  .m-f.unfound.m-poly.is-hover .m-shape,.m-f.unfound.m-dot.is-hover .m-shape{fill:var(--accent-soft)}
+  .m-f.unfound.m-poly.is-hover .m-shape{stroke:var(--accent-soft)}
+  .m-f.unfound.m-line.is-hover .m-shape{stroke:var(--accent)}
 }
 .m-f.is-ok .m-shape{fill:var(--found)}
 .m-f.is-late .m-shape{fill:var(--almost)}
@@ -1148,7 +1197,7 @@ body.is-shared .entry-name{pointer-events:none;background:transparent;border-col
    stroked with it, so no border inside it can ever show. */
 .m-poly.m-cont .m-shape{fill:var(--m-tone);stroke:var(--m-tone);stroke-width:.8}
 @media (hover:hover){
-  .m-f.unfound.m-poly.m-cont:hover .m-shape{fill:var(--accent-soft);stroke:var(--accent-soft)}
+  .m-f.unfound.m-poly.m-cont.is-hover .m-shape{fill:var(--accent-soft);stroke:var(--accent-soft)}
 }
 /* Found. A ring opens out from where it was clicked and the place itself
    gives a small nod -- enough to catch the eye, over before it is in the
@@ -1558,6 +1607,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       <button class="btn btn-ghost btn-sm" id="unfin-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Rounds you left before the end">Unfinished</button>
       <div class="unfin-menu" id="unfin-menu" hidden></div>
     </div>
+    <button class="btn btn-ghost btn-sm link-btn" id="link-btn" type="button" title="Have your quizzes on all your devices">Link devices</button>
     <button class="btn btn-ghost btn-sm" id="theme-btn" type="button" title="Switch theme">Theme</button>
   </div>
 
@@ -1675,6 +1725,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       <ul class="pairs" id="pair-list"></ul>
       <div class="deck-foot">
         <button class="btn btn-sm" id="btn-add" type="button">Add a word</button>
+        <button class="btn btn-sm" id="btn-add-sec" type="button">Add a sub-section</button>
         <span class="sp" style="flex:1"></span>
         <button class="btn btn-sm" id="btn-back" type="button">&larr; Back</button>
       </div>
@@ -1747,6 +1798,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         </div>
         <button class="switch" id="sw-retry" role="switch" aria-checked="true" aria-label="Retry missed words"></button>
       </div>
+      <div class="opt" id="opt-secshuffle" hidden>
+        <div>
+          <div class="opt-label">Shuffle sections</div>
+          <div class="opt-desc">On, words from every sub-section are mixed together. Off, the round goes one sub-section at a time, in the order on the page.</div>
+        </div>
+        <button class="switch" id="sw-secshuffle" role="switch" aria-checked="true" aria-label="Shuffle sections"></button>
+      </div>
     </div>
 
     <div class="row" style="margin-top:18px">
@@ -1758,6 +1816,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   <!-- ============ QUIZ ============ -->
   <section id="scr-quiz" hidden>
+    <div class="sec-label" id="sec-label" hidden></div>
     <div class="hud">
       <div class="left">
         <span id="hud-left">Word 1 of 12</span>
@@ -1771,6 +1830,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     </div>
     <div class="track"><span id="track-fill"></span></div>
 
+    <div class="card sec-intro" id="sec-intro" hidden>
+      <div class="eyebrow">Next sub-section</div>
+      <h2 id="sec-intro-name"></h2>
+      <button class="btn btn-primary" id="sec-intro-go" type="button">Continue</button>
+    </div>
     <div class="card stage" id="stage">
       <div class="ask" id="ask">Translate to English</div>
       <div class="word" id="word">&nbsp;</div>
@@ -1877,6 +1941,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
           <span class="eyebrow">In this quiz</span>
           <span class="geo-count" id="geo-count"></span>
           <span class="sp"></span>
+          <button class="btn btn-ghost btn-sm" id="geo-add-sec" type="button">Add a sub-section</button>
           <button class="btn btn-ghost btn-sm" id="geo-clear" type="button" hidden>Clear all</button>
         </div>
         <div class="geo-chips" id="geo-chips"></div>
@@ -1932,6 +1997,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
             <button type="button" data-tries="0" aria-pressed="false">Never</button>
           </div>
         </div>
+        <div class="opt" id="geo-opt-secshuffle" hidden>
+          <div>
+            <div class="opt-label">Shuffle sections</div>
+            <div class="opt-desc">On, places from every sub-section are asked mixed together. Off, one sub-section at a time, in the order on the page, and only that sub-section's places are on the map.</div>
+          </div>
+          <button class="switch" id="geo-sw-secshuffle" role="switch" aria-checked="true" aria-label="Shuffle sections"></button>
+        </div>
       </div>
     <div class="row" style="margin-top:18px">
       <button class="btn btn-primary" id="geo-play" type="button" style="flex:1;min-width:180px" disabled>Start quiz</button>
@@ -1941,6 +2013,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   <!-- ============ MAP QUIZ ============ -->
   <section id="scr-geo" hidden>
+    <div class="sec-label" id="geo-sec-label" hidden></div>
     <div class="geo-hud">
       <div class="geo-ask" id="geo-ask" aria-live="polite"><span id="geo-lead">Click on</span> <b id="geo-target">&nbsp;</b>
         <button class="btn btn-sm geo-skip" id="geo-skip" type="button" title="Ask this one again later">Skip</button>
@@ -1960,6 +2033,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       <button class="btn btn-sm btn-primary" id="geo-answer-go" type="button">Check</button>
     </div>
 
+    <div class="card sec-intro" id="geo-sec-intro" hidden>
+      <div class="eyebrow">Next sub-section</div>
+      <h2 id="geo-sec-intro-name"></h2>
+      <button class="btn btn-primary" id="geo-sec-intro-go" type="button">Continue</button>
+    </div>
     <div class="card geo-stage" id="geo-stage">
       <div class="geo-map" id="geo-map"></div>
     </div>
@@ -2118,7 +2196,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- state ---------------- */
   var deck = null;
-  var opts = { dir: "ab", accents: false, typo: true, retry: true, limit: 0,
+  var opts = { dir: "ab", accents: false, typo: true, retry: true, limit: 0, secShuffle: true,
                mode: "type", choices: 4,
                geoLimit: 0, geoPlace: 0, geoTries: 3, geoMode: "click" };
   var game = null;
@@ -2138,6 +2216,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function writeStore(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
+      if (typeof syncDirty === "function") syncDirty(key);
       return true;
     } catch (e) { return false; }
   }
@@ -2389,7 +2468,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     }
     if (on === "geo-setup") {
       return { page: "geo-setup", id: geoEditId, path: geoSubView ? geoSubView.slice() : null, y: y,
-               draft: { title: $("geo-name").value, places: JSON.parse(JSON.stringify(geoPicked)) } };
+               draft: { title: $("geo-name").value, places: JSON.parse(JSON.stringify(geoPicked)),
+                        sections: JSON.parse(JSON.stringify(geoSecs)) } };
     }
     return null;
   }
@@ -2621,6 +2701,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         resetGeoBuilder();
         if (e.draft) {
           geoPicked = JSON.parse(JSON.stringify(e.draft.places || []));
+          geoSecs = JSON.parse(JSON.stringify(e.draft.sections || []));
           $("geo-name").value = e.draft.title || "";
         }
         show("geo-setup");
@@ -2760,7 +2841,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // A copy: the round on screen is left exactly as it was, in case the
     // page is only being hidden and comes back.
     var g = JSON.parse(JSON.stringify(game, function (k, v) { return k === "holdTimer" ? undefined : v; }));
-    if (game.live) g.elapsed += Date.now() - game.questionStart;
+    if (game.live) g.elapsed += clockNow() - game.questionStart;
     g.live = false;
     // A word on screen and not yet answered is asked first on return.
     if (g.current && !game.locked) g.queue.unshift(g.current);
@@ -2775,10 +2856,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
 
   function geoRecord() {
-    var g = geoGame, now = Date.now();
+    var g = geoGame, now = g.pausedAt || clockNow();
     if (!g.saveId) g.saveId = uid();
     var saved = isSavedDeck(g.deck);
-    return { id: g.saveId, kind: "geo", at: now,
+    return { id: g.saveId, kind: "geo", at: Date.now(),
              title: g.deck.title || "Untitled map quiz", label: g.subName || "",
              deckId: saved ? g.deck.id : null,
              deck: saved ? null : JSON.parse(JSON.stringify(g.deck)),
@@ -2788,6 +2869,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
                      right: g.right, wrong: g.wrong, first: g.first, skips: g.skips,
                      shown: !!g.shown, drill: !!g.drill, only: g.only || null,
                      subName: g.subName || null, subPath: g.subPath || null,
+                     secOn: !!g.secOn, introduced: g.introduced || {},
                      spent: now - g.t0, onPlace: now - (g.placeAt || now) } };
   }
 
@@ -2902,6 +2984,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     game.locked = false;
     game.current = null;
     game.over = false;
+    game.intro = null;
+    $("sec-intro").hidden = true;
+    $("stage").hidden = false;
     show("quiz");
     nextWord();
   }
@@ -4543,6 +4628,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
     var list = $("pair-list");
     list.textContent = "";
+    var built = [];
     shown.forEach(function (p, idx) {
       var li = document.createElement("li");
       li.className = "pair" + (p.star ? " starred" : "");
@@ -4556,7 +4642,20 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         if (tick.checked) picked[pairKey(p)] = true; else delete picked[pairKey(p)];
         drawPickBar();
       });
-      li.appendChild(tick);
+      var lead = document.createElement("div");
+      lead.className = "pair-lead";
+      var grip = document.createElement("span");
+      grip.className = "sec-grip";
+      grip.textContent = "⋮⋮";
+      grip.title = "Drag into a sub-section";
+      grip.setAttribute("aria-hidden", "true");
+      lead.appendChild(grip);
+      lead.appendChild(tick);
+      li.appendChild(lead);
+      secDragFrom(grip, function () {
+        var n = picked[pairKey(p)] ? pickedPairs().length : 1;
+        return n > 1 ? n + " words" : (p.a || "This word");
+      }, function (t) { dropPairs(p, t); });
 
       // Once a choice is under way the row answers to it: anywhere in the
       // frame ticks the word, text boxes and all. Before that the row is
@@ -4565,7 +4664,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       li.addEventListener("mousedown", function (e) {
         if (!choosing() || e.button !== 0) return;
         if (e.target === tick) return;
-        if (e.target.closest("button, .colour-bar, .note-pop, .pick-menu")) return;
+        if (e.target.closest("button, .colour-bar, .note-pop, .pick-menu, .sec-grip")) return;
         e.preventDefault();
         tick.checked = !tick.checked;
         if (tick.checked) picked[pairKey(p)] = true; else delete picked[pairKey(p)];
@@ -4818,8 +4917,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       tools.appendChild(kill);
 
       li.appendChild(tools);
-      list.appendChild(li);
+      built.push({ p: p, li: li });
     });
+    placeSections(list, built);
+    $("btn-add-sec").hidden = !!subView;
+    $("opt-secshuffle").hidden = !sectionsOf(deck).length;
 
     drawPickBar();
     $("btn-play").disabled = shown.length < 1;
@@ -4830,6 +4932,74 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     sayColumns();
     drawBroken();
   }
+
+  /* The rows, grouped: words in no section first, then each section
+     under its heading, its words hidden while it is folded. */
+  function placeSections(list, built) {
+    var secs = sectionsOf(deck);
+    list.classList.toggle("has-secs", secs.length > 0);
+    built.forEach(function (b) {
+      var s = secOfItem(deck, b.p);
+      b.li.dataset.secDrop = s ? s.id : "";
+    });
+    if (!secs.length) { built.forEach(function (b) { list.appendChild(b.li); }); return; }
+    var loose = built.filter(function (b) { return !secOfItem(deck, b.p); });
+    if (loose.length || !subView) {
+      var none = document.createElement("li");
+      none.className = "sec-none";
+      none.dataset.secDrop = "";
+      none.textContent = "Not in a sub-section";
+      list.appendChild(none);
+    }
+    loose.forEach(function (b) { list.appendChild(b.li); });
+    secs.forEach(function (s) {
+      var mine = built.filter(function (b) { return b.p.sec === s.id; });
+      if (subView && !mine.length) return;
+      var head = secHeadEl("li", s, mine.length, {
+        unit: words,
+        change: function () { deck.sample = false; saveSoon(); },
+        fold: function () { saveSoon(); renderDeck(); },
+        remove: function () {
+          dropSection(deck, s, deck.pairs);
+          deck.sample = false;
+          if (isSavedDeck(deck)) persistDeck(deck);
+          renderDeck();
+        }
+      });
+      list.appendChild(head);
+      if (!mine.length && !s.closed) {
+        var empty = document.createElement("li");
+        empty.className = "sec-empty";
+        empty.dataset.secDrop = s.id;
+        empty.textContent = "Drag words here by their ⋮⋮ grip.";
+        list.appendChild(empty);
+      }
+      mine.forEach(function (b) {
+        b.li.classList.add("in-sec");
+        b.li.hidden = !!s.closed;
+        list.appendChild(b.li);
+      });
+    });
+  }
+
+  function dropPairs(p, target) {
+    var moving = picked[pairKey(p)] ? pickedPairs() : [p];
+    var before = target.pairRef && moving.indexOf(target.pairRef) < 0 ? target.pairRef : null;
+    deck.pairs = moveIntoSection(deck.pairs, moving, target.dataset.secDrop || "", before, deck);
+    deck.sample = false;
+    if (isSavedDeck(deck)) persistDeck(deck);
+    renderDeck();
+  }
+
+  $("btn-add-sec").addEventListener("click", function () {
+    if (SHARED || !deck) return;
+    var s = addSection(deck);
+    deck.sample = false;
+    if (isSavedDeck(deck)) persistDeck(deck);
+    renderDeck();
+    var head = $("pair-list").querySelector('.sec-head[data-sec-drop="' + s.id + '"]');
+    if (head) { head.scrollIntoView({ block: "nearest" }); head.focusName(); }
+  });
 
   /* ---------------- picking words out of a list ----------------
      A tick beside each word, and a bar that appears once anything is
@@ -5143,6 +5313,201 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   bindSwitch("sw-accents", "accents");
   bindSwitch("sw-typo", "typo");
   bindSwitch("sw-retry", "retry");
+  function drawSecShuffle() {
+    ["sw-secshuffle", "geo-sw-secshuffle"].forEach(function (id) {
+      $(id).setAttribute("aria-checked", String(opts.secShuffle !== false));
+    });
+  }
+  ["sw-secshuffle", "geo-sw-secshuffle"].forEach(function (id) {
+    $(id).addEventListener("click", function () {
+      opts.secShuffle = opts.secShuffle === false;
+      drawSecShuffle();
+      writeStore("qp:opts", opts);
+    });
+  });
+
+  /* ---------------- sub-sections ----------------
+     A quiz can be divided into sub-sections (one level, no nesting). A
+     word or a place says which it is in with `.sec`, an id into
+     `d.sections = [{id, name, intro, closed}]`; one outside every
+     section, or pointing at one since removed, is simply in none.
+     Removing a section never removes what was in it. */
+  function sectionsOf(d) { return (d && d.sections) || []; }
+  function secById(d, id) {
+    if (!id) return null;
+    var s = sectionsOf(d);
+    for (var i = 0; i < s.length; i++) if (s[i].id === id) return s[i];
+    return null;
+  }
+  function secOfItem(d, it) { return it ? secById(d, it.sec) : null; }
+  function secIndex(d, it) {
+    var s = secOfItem(d, it);
+    return s ? sectionsOf(d).indexOf(s) + 1 : 0;
+  }
+  function secName(s) { return (s.name || "").trim() || "Untitled"; }
+  function addSection(d) {
+    d.sections = sectionsOf(d).slice();
+    var s = { id: "x" + uid(), name: "Sub-section " + (d.sections.length + 1) };
+    d.sections.push(s);
+    return s;
+  }
+  function dropSection(d, s, items) {
+    d.sections = sectionsOf(d).filter(function (x) { return x !== s; });
+    items.forEach(function (it) { if (it.sec === s.id) delete it.sec; });
+  }
+  // The order of a round. Mixed, it is a plain shuffle; by section, the
+  // ones in no section come first, then each section in page order, each
+  // shuffled within itself.
+  function sectionOrder(d, items, grouped) {
+    var secs = sectionsOf(d);
+    if (!grouped || !secs.length) return shuffle(items.slice());
+    var groups = secs.map(function () { return []; });
+    groups.unshift([]);
+    items.forEach(function (it) { groups[secIndex(d, it)].push(it); });
+    return [].concat.apply([], groups.map(function (g) { return shuffle(g); }));
+  }
+  // What a share or a sync carries: whether a section is folded is a
+  // matter of one screen, and must not count as a change to the quiz.
+  function sectionsForShare(d) {
+    // None at all is left out, so a quiz shared before sections existed
+    // is not seen as changed and published again.
+    if (!sectionsOf(d).length) return undefined;
+    return sectionsOf(d).map(function (s) {
+      var o = { id: s.id, name: s.name || "" };
+      if (s.intro) o.intro = true;
+      return o;
+    });
+  }
+  // Moves the dragged things into a section (sid, or "" for none), just
+  // before `before` if one was dropped on, else at the end of that section.
+  function moveIntoSection(arr, moving, sid, before, d) {
+    var rest = arr.filter(function (q) { return moving.indexOf(q) < 0; });
+    moving.forEach(function (q) { if (sid) q.sec = sid; else delete q.sec; });
+    var at = before ? rest.indexOf(before) : -1;
+    if (at < 0) {
+      var last = -1;
+      rest.forEach(function (q, i) { if ((secOfItem(d, q) || {}).id === (sid || undefined)) last = i; });
+      at = last >= 0 ? last + 1 : sid ? rest.length : 0;
+    }
+    rest.splice.apply(rest, [at, 0].concat(moving));
+    return rest;
+  }
+
+  // A section's heading: fold, name, count, intro switch, remove.
+  function secHeadEl(tagName, s, count, h) {
+    var head = document.createElement(tagName);
+    head.className = "sec-head" + (s.closed ? " closed" : "");
+    head.dataset.secDrop = s.id;
+    var fold = document.createElement("button");
+    fold.type = "button";
+    fold.className = "sec-fold";
+    fold.setAttribute("aria-expanded", String(!s.closed));
+    fold.title = s.closed ? "Show what is in this sub-section" : "Hide what is in this sub-section";
+    fold.setAttribute("aria-label", fold.title);
+    fold.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
+    fold.addEventListener("click", function () {
+      if (s.closed) delete s.closed; else s.closed = true;
+      h.fold();
+    });
+    var name = document.createElement("input");
+    name.className = "sec-name";
+    name.value = s.name || "";
+    name.maxLength = 40;
+    name.placeholder = "Name this sub-section";
+    name.setAttribute("aria-label", "Name of this sub-section");
+    name.readOnly = !!SHARED;
+    name.addEventListener("input", function () { s.name = name.value; h.change(); });
+    name.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); name.blur(); } });
+    var cnt = document.createElement("span");
+    cnt.className = "sec-count";
+    cnt.textContent = h.unit(count);
+    var tools = document.createElement("span");
+    tools.className = "sec-tools";
+    var intro = document.createElement("button");
+    intro.type = "button";
+    intro.className = "sec-intro-btn";
+    intro.textContent = "Intro panel";
+    function drawIntro() {
+      intro.setAttribute("aria-pressed", String(!!s.intro));
+      intro.title = s.intro
+        ? "A panel announces this sub-section when a round reaches it (with Shuffle sections off). Click to turn it off."
+        : "Announce this sub-section with a panel when a round reaches it (with Shuffle sections off)";
+    }
+    drawIntro();
+    intro.addEventListener("click", function () {
+      if (s.intro) delete s.intro; else s.intro = true;
+      drawIntro();
+      h.change();
+    });
+    var kill = document.createElement("button");
+    kill.type = "button";
+    kill.className = "sec-kill";
+    kill.textContent = "✕";
+    kill.title = "Remove this sub-section — what is in it stays, outside any sub-section";
+    kill.setAttribute("aria-label", kill.title);
+    kill.addEventListener("click", function () { h.remove(); });
+    tools.appendChild(intro);
+    tools.appendChild(kill);
+    head.appendChild(fold);
+    head.appendChild(name);
+    head.appendChild(cnt);
+    head.appendChild(tools);
+    head.focusName = function () { name.focus(); name.select(); };
+    return head;
+  }
+
+  /* Dragging by a grip, with the pointer (mouse, pen or finger alike):
+     whatever carries data-sec-drop under the pointer is where it lands. */
+  function secDragFrom(grip, label, onDrop) {
+    grip.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || SHARED) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var ghost = null, over = null, moved = false, sx = e.clientX, sy = e.clientY;
+      var scroller = grip.closest(".pairs");
+      try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+      function find(x, y) {
+        var el = document.elementFromPoint(x, y);
+        return el && el.closest("[data-sec-drop]");
+      }
+      function move(ev) {
+        if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+        if (!moved) {
+          moved = true;
+          ghost = document.createElement("div");
+          ghost.className = "sec-ghost";
+          ghost.textContent = label();
+          document.body.appendChild(ghost);
+          document.body.classList.add("sec-dragging");
+        }
+        ghost.style.left = (ev.clientX + 14) + "px";
+        ghost.style.top = (ev.clientY + 10) + "px";
+        var t = find(ev.clientX, ev.clientY);
+        if (t !== over) {
+          if (over) over.classList.remove("sec-drop-on");
+          over = t;
+          if (over) over.classList.add("sec-drop-on");
+        }
+        if (scroller) {
+          var r = scroller.getBoundingClientRect();
+          if (ev.clientY < r.top + 28) scroller.scrollTop -= 12;
+          else if (ev.clientY > r.bottom - 28) scroller.scrollTop += 12;
+        }
+      }
+      function end(ev) {
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", end);
+        grip.removeEventListener("pointercancel", end);
+        if (ghost) ghost.remove();
+        document.body.classList.remove("sec-dragging");
+        if (over) over.classList.remove("sec-drop-on");
+        if (moved && over && ev.type === "pointerup") onDrop(over);
+      }
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", end);
+      grip.addEventListener("pointercancel", end);
+    });
+  }
 
   $("dir-seg").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-dir]");
@@ -5218,6 +5583,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     $("sw-accents").setAttribute("aria-checked", String(opts.accents));
     $("sw-typo").setAttribute("aria-checked", String(opts.typo));
     $("sw-retry").setAttribute("aria-checked", String(opts.retry));
+    drawSecShuffle();
     Array.prototype.forEach.call($("dir-seg").children, function (c) {
       c.setAttribute("aria-pressed", String(c.getAttribute("data-dir") === opts.dir));
     });
@@ -5239,6 +5605,29 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
      One interval drives both readouts. The question clock counts up when
      no limit is set and down when one is; the round clock always counts up.
   ----------------------------------------- */
+  /* The round clocks run on this, not on Date.now(). Away from the site --
+     the tab hidden, or the window not the one in front -- the clocks keep
+     going for ten seconds and then stop until the person is back. */
+  var AWAY_GRACE = 10000, awayAt = 0, frozenMs = 0;
+  function clockNow() {
+    var now = Date.now();
+    if (awayAt && now - awayAt > AWAY_GRACE) now = awayAt + AWAY_GRACE;
+    return now - frozenMs;
+  }
+  function awayCheck() {
+    var away = document.hidden || !document.hasFocus();
+    if (away && !awayAt) awayAt = Date.now();
+    else if (!away && awayAt) {
+      var gone = Date.now() - awayAt;
+      if (gone > AWAY_GRACE) frozenMs += gone - AWAY_GRACE;
+      awayAt = 0;
+    }
+  }
+  document.addEventListener("visibilitychange", awayCheck);
+  window.addEventListener("blur", awayCheck);
+  window.addEventListener("focus", awayCheck);
+  setTimeout(awayCheck, 0);
+
   function clockText(ms) {
     var s = Math.max(0, Math.round(ms / 1000));
     return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
@@ -5253,7 +5642,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function holdClock(record) {
     stopClock();
     if (!game || !game.live) return 0;
-    var spent = Date.now() - game.questionStart;
+    var spent = clockNow() - game.questionStart;
     game.elapsed += spent;
     // A word abandoned by ending the round early counts toward the total
     // but is not a per-word time, or it would skew the average.
@@ -5267,7 +5656,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   function startClock() {
     stopClock();
-    game.questionStart = Date.now();
+    game.questionStart = clockNow();
     game.live = true;
     $("clock").classList.remove("held");
     $("total-clock").classList.remove("held");
@@ -5278,7 +5667,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function tick() {
     if (!game) { stopClock(); return; }
     var el = $("clock");
-    var spent = game.live ? Date.now() - game.questionStart : 0;
+    var spent = game.live ? clockNow() - game.questionStart : 0;
     $("total-clock").textContent = clockText(game.elapsed + spent);
     if (opts.limit) {
       var cap = opts.limit * 1000;
@@ -5298,7 +5687,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   // just played, and so Play again replays the same subset.
   function startGame(pairs, subPath) {
     if (deck && brokenPairs(deck).length) { fixBroken(); return; }
-    var queue = shuffle(pairs.slice());
+    $("sec-intro").hidden = true;
+    $("stage").hidden = false;
+    $("sec-label").hidden = true;
+    var grouped = opts.secShuffle === false && sectionsOf(deck).length > 0;
+    var queue = sectionOrder(deck, pairs, grouped);
     subPath = subPath ? asPath(subPath) : null;
     game = {
       subName: subPath ? pathLabel(subPath) : null,
@@ -5314,12 +5707,14 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       asked: 0,
       review: [],   // every miss, for the results list
       isRetry: false,
+      secOn: grouped,      // section by section, with intro panels
+      introduced: {},      // sections whose panel has been shown
       locked: false,
       current: null,
       pool: pairs.slice(),  // where multiple-choice distractors come from
       correctOption: null,
       elapsed: 0,          // ms with a question actually live
-      questionStart: Date.now(),
+      questionStart: clockNow(),
       live: false,
       times: [],           // ms spent on each word answered
       log: []              // one entry per answer, for the round log
@@ -5333,7 +5728,21 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     clearTimeout(game.holdTimer);
     game.advanceAt = 0;
     if (!game.queue.length) return finish();
+    // Into a section that asks to be introduced: the panel first.
+    if (game.secOn && !game.isRetry) {
+      var into = secOfItem(deck, game.queue[0]);
+      if (into && into.intro && !(game.introduced || {})[into.id]) { showSecIntro(into); return; }
+    }
     game.current = game.queue.shift();
+    var inSec = secOfItem(deck, game.current), secLab = $("sec-label");
+    secLab.hidden = !inSec;
+    if (inSec) {
+      secLab.textContent = "in ";
+      var secB = document.createElement("b");
+      secB.textContent = secName(inSec);
+      secLab.appendChild(secB);
+      secLab.appendChild(document.createTextNode(" section"));
+    }
     game.locked = false;
 
     var stage = $("stage");
@@ -5377,6 +5786,29 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
     startClock();
   }
+
+  /* The panel between sections. The clock is already held -- it stops
+     when a word is answered -- and stays held until Continue. */
+  function showSecIntro(s) {
+    game.intro = s.id;
+    game.introAt = Date.now();
+    $("sec-label").hidden = true;
+    $("stage").hidden = true;
+    $("sec-intro-name").textContent = secName(s);
+    $("sec-intro").hidden = false;
+    $("sec-intro-go").focus();
+  }
+  function endSecIntro() {
+    if (!game || !game.intro) return;
+    if (Date.now() - (game.introAt || 0) < 500) return;   // a held Enter must not skip it
+    if (!game.introduced) game.introduced = {};
+    game.introduced[game.intro] = true;
+    game.intro = null;
+    $("sec-intro").hidden = true;
+    $("stage").hidden = false;
+    nextWord();
+  }
+  $("sec-intro-go").addEventListener("click", endSecIntro);
 
   // The one way out of a verdict screen. Guarded on `locked` so that a
   // single Enter on the focused Next button -- which fires both a click
@@ -5617,6 +6049,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   });
   document.addEventListener("keydown", function (e) {
     if ($("scr-quiz").hidden) return;
+    if (game && game.intro) {
+      if (e.key === "Enter") { e.preventDefault(); endSecIntro(); }
+      return;
+    }
 
     // Escape backs out of the add-to-list panel from anywhere, so an open
     // panel is never a dead end.
@@ -6980,7 +7416,15 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   var TRASH_DAYS = 7;
 
   function savedDecks() { return readStore("qp:decks", []); }
+  function deckSig(d) { return JSON.stringify(d, function (k, v) { return k === "mt" ? undefined : v; }); }
   function writeDecks(list) {
+    var was = {};
+    savedDecks().forEach(function (d) { if (d && d.id) was[d.id] = d; });
+    list.forEach(function (d) {
+      if (!d || !d.id) return;
+      var old = was[d.id];
+      if (!old || deckSig(old) !== deckSig(d)) d.mt = Date.now();
+    });
     var ok = writeStore("qp:decks", list);
     // Anything written here may have changed a quiz someone else holds a
     // link to, so the published copies are brought up to date.
@@ -9038,21 +9482,22 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         if (d.pip) d.pip.setAttribute("r", 2.4 * u);
         if (d.halo) d.halo.setAttribute("r", (DOT_R + 4.5) * u);
       });
-      rings.forEach(function (r) { r.ring.setAttribute("r", 10 * u); r.hit.setAttribute("r", 13 * u); });
+      rings.forEach(function (r) { r.hit.setAttribute("r", 13 * u); });
     }
 
-    // Places too small to hit at this scale get a ring round them.
+    /* Places too small to hit at this scale get an invisible reach round
+       them. The grey ring that used to mark it was asked to go
+       (2026-12-03): nothing is drawn, the reach is only for the pointer. */
     function ringSmall() {
       var u = upp();
       items.forEach(function (it) {
         if (it.f.s !== "p" || it.dot) return;
         if (Math.max(it.box[2] - it.box[0], it.box[3] - it.box[1]) / u >= 12) return;
         var cx = (it.box[0] + it.box[2]) / 2, cy = (it.box[1] + it.box[3]) / 2;
-        var ring = svgEl("circle", { "class": "m-ring", cx: cx, cy: cy, r: 1 });
         var hit = svgEl("circle", { "class": "m-hit", cx: cx, cy: cy, r: 1 });
-        it.g.appendChild(ring);
         it.g.appendChild(hit);
-        rings.push({ ring: ring, hit: hit });
+        it.small = [cx, cy];
+        rings.push({ hit: hit });
       });
     }
 
@@ -9072,9 +9517,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       return p.matrixTransform(m);
     }
 
-    // Where a dot sits on screen, for judging how near a click came.
+    // Where a dot (or a small place's middle) sits on screen, for judging
+    // how near the pointer came.
     function dotAt(it) {
-      var p = it.dot ? it.anchor : it.f.s === "d" ? it.rings[0][0] : null;
+      var p = it.dot ? it.anchor : it.f.s === "d" ? it.rings[0][0] : it.small || null;
       return p ? toClient(p[0], p[1]) : null;
     }
 
@@ -9082,34 +9528,66 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
        found beneath a country that is also in play. A dot's reach is wide,
        so only the nearest dot counts: standing between two seas must not
        answer for both, and the one further off has no claim on the click. */
-    svg.addEventListener("click", function (e) {
-      var here = [];
-      document.elementsFromPoint(e.clientX, e.clientY).forEach(function (n) {
+    /* Small things -- dots, and places too small to see whose reach is
+       wider than they are -- are judged against each other by how near
+       their middle is to the pointer, and only the nearest has any claim.
+       Everything else under the pointer stays in the list (a continent
+       beneath a country), but the small ones that lost are dropped: a
+       stack of islands holding the answer must not answer for the one
+       the pointer was nowhere near. Hover and click share this, so what
+       lights is what a click would take. */
+    function pickAt(x, y) {
+      var here = [], onShape = {};
+      document.elementsFromPoint(x, y).forEach(function (n) {
         var g = n.closest && n.closest(".m-f");
-        if (g && svg.contains(g)) {
+        if (g && svg.contains(g) && !g.classList.contains("m-off")) {
           var id = g.getAttribute("data-id");
           if (here.indexOf(id) < 0) here.push(id);
+          if (!n.classList.contains("m-hit")) onShape[id] = true;
         }
       });
-
       var ids = [], nearest = null, nearestAway = Infinity;
       here.forEach(function (id) {
         var it = byId[id];
         var mark = it && dotAt(it);
         if (!mark) { ids.push(id); return; }
-        var away = Math.hypot(e.clientX - mark.x, e.clientY - mark.y);
+        var away = Math.hypot(x - mark.x, y - mark.y);
         if (away < nearestAway) { nearestAway = away; nearest = id; }
       });
       if (nearest) {
         // A dot is drawn at DOT_R pixels whatever the map's scale, so the
-        // distance to it can be judged in pixels too. A click on the dot
-        // itself answers it before whatever lies underneath; a click merely
-        // near it comes after, so clicking a country still answers the
-        // country.
-        if (nearestAway <= DOT_R * 1.6) ids.unshift(nearest); else ids.push(nearest);
+        // distance to it can be judged in pixels too. The pointer on the
+        // dot itself (or on a small place's own shape) takes it before
+        // whatever lies underneath; merely near it comes after, so a
+        // country still answers for the country.
+        if (nearestAway <= DOT_R * 1.6 || (byId[nearest].small && onShape[nearest])) ids.unshift(nearest);
+        else ids.push(nearest);
       }
+      return ids;
+    }
+
+    svg.addEventListener("click", function (e) {
+      var ids = pickAt(e.clientX, e.clientY);
       if (onPick) onPick(ids, e);
     });
+
+    var hovered = null, hoverAt = null, hoverRaf = 0;
+    function setHover(id) {
+      if (hovered === id) return;
+      if (hovered && byId[hovered]) byId[hovered].g.classList.remove("is-hover");
+      hovered = id;
+      if (id && byId[id]) byId[id].g.classList.add("is-hover");
+    }
+    svg.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      hoverAt = [e.clientX, e.clientY];
+      if (hoverRaf) return;
+      hoverRaf = requestAnimationFrame(function () {
+        hoverRaf = 0;
+        if (hoverAt) setHover(pickAt(hoverAt[0], hoverAt[1])[0] || null);
+      });
+    });
+    svg.addEventListener("pointerleave", function () { hoverAt = null; setHover(null); });
 
     var tipTimer = null, tipGone = null;
     function showTip(text, clientX, clientY, bad) {
@@ -9136,6 +9614,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         setView(fitTo(all));
       },
       // Typing mode asks which place this is, so the place is picked out.
+      // Places of a section not reached yet: plain land, not clickable.
+      off: function (list) {
+        items.forEach(function (it) { it.g.classList.toggle("m-off", list.indexOf(it.id) >= 0); });
+      },
       point: function (id) {
         items.forEach(function (it) { it.g.classList.toggle("is-asking", it.id === id); });
       },
@@ -9419,6 +9901,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- building a map quiz ---------------- */
   var geoPicked = [];      // the places in the quiz being built
+  var geoSecs = [];        // its sub-sections, kept with it until Start
   var geoEditId = null;    // the saved quiz being edited, if any
   var geoPreview = null;   // the preview map under the chips
   var osmHits = null;      // the last OpenStreetMap answer, and what it answered
@@ -9612,6 +10095,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       none.textContent = "Nothing yet. Search above and add what you want to be asked.";
       host.appendChild(none);
     }
+    var chipEls = [];
     geoPicked.forEach(function (p) {
       var chip = document.createElement("span");
       chip.className = "geo-chip" + (p.decoy ? " decoy" : "") + (subIds && !subIds[p.id] ? " off-sub" : "");
@@ -9641,11 +10125,21 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       x.setAttribute("aria-label", "Remove " + p.n);
       x.title = "Remove";
       x.addEventListener("click", function () { removePlace(p.id); });
+      var grip = document.createElement("span");
+      grip.className = "sec-grip";
+      grip.textContent = "⋮⋮";
+      grip.title = "Drag into a sub-section";
+      grip.setAttribute("aria-hidden", "true");
+      secDragFrom(grip, function () { return p.n; }, function (t) { dropPlaces(p, t); });
+      chip.appendChild(grip);
       chip.appendChild(n);
       chip.appendChild(ask);
       chip.appendChild(x);
-      host.appendChild(chip);
+      chip.placeRef = p;
+      chipEls.push({ p: p, el: chip });
     });
+    placeGeoSections(host, chipEls);
+    $("geo-opt-secshuffle").hidden = !geoSecs.length;
 
     var play = $("geo-play");
     if (subIds) {
@@ -9677,8 +10171,84 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     geoPreview.fit();
   }
 
+  function geoSecDeck() { return { sections: geoSecs }; }
+
+  function placeGeoSections(host, chipEls) {
+    var sd = geoSecDeck();
+    host.classList.toggle("has-secs", geoSecs.length > 0);
+    chipEls.forEach(function (c) {
+      var s = secOfItem(sd, c.p);
+      c.el.dataset.secDrop = s ? s.id : "";
+    });
+    if (!geoSecs.length) { chipEls.forEach(function (c) { host.appendChild(c.el); }); return; }
+    var loose = document.createElement("div");
+    loose.className = "geo-sec geo-sec-loose";
+    loose.dataset.secDrop = "";
+    var lh = document.createElement("div");
+    lh.className = "sec-none";
+    lh.textContent = "Not in a sub-section";
+    var lb = document.createElement("div");
+    lb.className = "geo-sec-body";
+    loose.appendChild(lh);
+    loose.appendChild(lb);
+    chipEls.forEach(function (c) { if (!secOfItem(sd, c.p)) lb.appendChild(c.el); });
+    host.appendChild(loose);
+    geoSecs.forEach(function (s) {
+      var mine = chipEls.filter(function (c) { return c.p.sec === s.id; });
+      var block = document.createElement("div");
+      block.className = "geo-sec";
+      block.dataset.secDrop = s.id;
+      block.appendChild(secHeadEl("div", s, mine.length, {
+        unit: places,
+        change: function () {},
+        fold: function () {
+          // Folding is remembered at once on a saved quiz, unlike edits,
+          // which wait for Start as the places do.
+          if (geoEditId && deckById(geoEditId)) {
+            updateDeck(geoEditId, function (x) {
+              sectionsOf(x).forEach(function (t) {
+                if (t.id !== s.id) return;
+                if (s.closed) t.closed = true; else delete t.closed;
+              });
+            });
+          }
+          renderGeoPicked();
+        },
+        remove: function () {
+          geoSecs = geoSecs.filter(function (t) { return t !== s; });
+          geoPicked.forEach(function (p) { if (p.sec === s.id) delete p.sec; });
+          renderGeoPicked();
+        }
+      }));
+      if (!s.closed) {
+        var body = document.createElement("div");
+        body.className = "geo-sec-body";
+        mine.forEach(function (c) { body.appendChild(c.el); });
+        block.appendChild(body);
+      }
+      host.appendChild(block);
+    });
+  }
+
+  function dropPlaces(p, target) {
+    var before = target.placeRef && target.placeRef !== p ? target.placeRef : null;
+    geoPicked = moveIntoSection(geoPicked, [p], target.dataset.secDrop || "", before, geoSecDeck());
+    renderGeoPicked();
+  }
+
+  $("geo-add-sec").addEventListener("click", function () {
+    if (SHARED) return;
+    var sd = geoSecDeck();
+    var s = addSection(sd);
+    geoSecs = sd.sections;
+    renderGeoPicked();
+    var head = $("geo-chips").querySelector('.sec-head[data-sec-drop="' + s.id + '"]');
+    if (head) { head.scrollIntoView({ block: "nearest" }); head.focusName(); }
+  });
+
   function resetGeoBuilder() {
     geoPicked = [];
+    geoSecs = [];
     geoEditId = null;
     geoSubView = null;
     $("geo-share").hidden = $("geo-trash").hidden = $("geo-lists").hidden = true;
@@ -9698,6 +10268,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     geoEditId = d.id || null;
     geoSubView = path && subAt(d, path) ? asPath(path) : null;
     geoPicked = JSON.parse(JSON.stringify(d.places || []));
+    geoSecs = JSON.parse(JSON.stringify(d.sections || []));
     $("geo-name").value = d.title || "";
     $("geo-q").value = "";
     osmHits = null;
@@ -9754,12 +10325,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (geoPicked.length < 2 && !subPath) return;
     var title = $("geo-name").value.trim() || "Untitled map quiz";
     var picked = JSON.parse(JSON.stringify(geoPicked));
+    var secs = JSON.parse(JSON.stringify(geoSecs));
     var d;
     if (geoEditId && deckById(geoEditId)) {
-      updateDeck(geoEditId, function (x) { x.title = title; x.places = picked; });
+      updateDeck(geoEditId, function (x) { x.title = title; x.places = picked; x.sections = secs; });
       d = deckById(geoEditId);
     } else {
-      d = { id: uid(), kind: "geo", title: title, places: picked };
+      d = { id: uid(), kind: "geo", title: title, places: picked, sections: secs };
       var list = savedDecks();
       list.unshift(d);
       if (!writeDecks(list)) { setTab("geo"); geoStatus("Your browser has no room left, so that was not saved. Delete something, or empty the trash, and try again.", true); return; }
@@ -9925,11 +10497,20 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
       geoGame = { deck: d, order: shuffle(asked.map(function (p) { return p.id; })),
                   names: names, i: 0, tries: 0, results: {}, right: 0, wrong: 0, first: 0,
-                  t0: Date.now(), placeAt: Date.now(), over: false, drill: !!only,
+                  t0: clockNow(), placeAt: clockNow(), over: false, drill: !!only,
                   skips: 0, shown: false, subName: subName || null,
                   subPath: subPath ? asPath(subPath) : null, only: only ? only.slice() : null };
+      geoGame.groupOf = {};
+      inPlay.forEach(function (p) { geoGame.groupOf[p.id] = secIndex(d, p); });
+      geoGame.secOn = opts.secShuffle === false && sectionsOf(d).length > 0;
+      geoGame.introduced = {};
+      if (geoGame.secOn) geoGame.order = sectionOrder(d, asked, true).map(function (p) { return p.id; });
+      $("geo-sec-intro").hidden = true;
+      $("geo-stage").hidden = false;
       if (resume) {
-        var was = resume.game, now = Date.now();
+        var was = resume.game, now = clockNow();
+        if (was.secOn != null) geoGame.secOn = !!was.secOn;
+        geoGame.introduced = was.introduced || {};
         geoGame.order = (was.order || []).filter(function (id) { return names[id]; });
         ["i", "tries", "right", "wrong", "first", "skips"].forEach(function (k) { geoGame[k] = was[k] || 0; });
         geoGame.i = Math.min(geoGame.i, geoGame.order.length);
@@ -9949,7 +10530,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       $("geo-skip").hidden = false;
       askPlace();
       if (resume) {
-        geoGame.placeAt = Date.now() - (resume.game.onPlace || 0);
+        geoGame.placeAt = clockNow() - (resume.game.onPlace || 0);
         if (geoGame.shown && geoGame.i < geoGame.order.length) geoMap.flash(geoGame.order[geoGame.i], "is-blink", 2000);
       }
       stopGeoClock();
@@ -9984,7 +10565,16 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (geoMap) geoMap.ask(asking, lead);
     // Skipping the last one left would only ask it again, and a place being
     // shown is not skippable: it is waiting to be clicked.
-    $("geo-skip").disabled = g.over || g.shown || g.order.length - g.i < 2;
+    $("geo-skip").disabled = g.over || g.shown || !!g.pausedAt || !geoSkippable(g);
+    var gs = $("geo-sec-label"), cur = !g.over && g.i < g.order.length ? secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec) : null;
+    gs.hidden = !cur || !!g.pausedAt;
+    if (cur) {
+      gs.textContent = "in ";
+      var gb = document.createElement("b");
+      gb.textContent = secName(cur);
+      gs.appendChild(gb);
+      gs.appendChild(document.createTextNode(" section"));
+    }
     $("geo-progress").textContent = Math.min(g.i + 1, n) + " / " + n;
     $("geo-track").style.width = (g.i / n * 100) + "%";
     $("geo-score").textContent = geoScore() + "%";
@@ -9993,7 +10583,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var pc = $("geo-place-clock");
     pc.hidden = !opts.geoPlace || g.over;
     if (!pc.hidden) {
-      var left = opts.geoPlace * 1000 - (Date.now() - (g.placeAt || g.t0));
+      var left = opts.geoPlace * 1000 - ((g.pausedAt || clockNow()) - (g.placeAt || g.t0));
       if (left <= 0 && !g.shown) { placeOut(); left = 0; }
       pc.textContent = clockText(Math.max(left, 0));
       pc.classList.toggle("urgent", left <= 3000);
@@ -10001,14 +10591,14 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     }
 
     // Typing mode asks for a name rather than a place.
-    var typing = opts.geoMode === "type" && !g.over;
+    var typing = opts.geoMode === "type" && !g.over && !g.pausedAt;
     $("geo-typing").hidden = !typing;
     if (typing) {
       $("geo-lead").textContent = g.shown ? "It was" : "Name the place picked out";
       $("geo-target").textContent = g.shown ? asking : "";
     }
 
-    var clock = $("geo-clock"), gone = (g.over ? g.t1 : Date.now()) - g.t0;
+    var clock = $("geo-clock"), gone = (g.over ? g.t1 : (g.pausedAt || clockNow())) - g.t0;
     var limit = opts.geoLimit * 1000;
     clock.classList.remove("warn", "urgent");
     if (!limit) { clock.textContent = clockText(gone); return; }
@@ -10126,11 +10716,82 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
      is asked again once the rest have been. The count is kept and shown at
      the end, because a round with six skips is not the same round as one
      with none. */
+  function byPlaceId(g, id) {
+    var ps = (g.deck && g.deck.places) || [];
+    for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i];
+    return null;
+  }
+  // By section, a skip goes to the back of its own section, not the round.
+  function geoSkippable(g) {
+    var left = g.order.length - g.i;
+    if (!g.secOn) return left >= 2;
+    var gi = g.groupOf[g.order[g.i]], n = 0;
+    for (var k = g.i; k < g.order.length; k++) if (g.groupOf[g.order[k]] === gi) n++;
+    return n >= 2;
+  }
+
+  /* By section, places of the sections still to come are plain land
+     until their turn: nothing to find, nothing to click by mistake. */
+  function applyGeoSecView() {
+    var g = geoGame;
+    if (!g || !geoMap) return;
+    var off = [];
+    if (g.secOn && !g.over && g.i < g.order.length) {
+      var cur = g.groupOf[g.order[g.i]];
+      Object.keys(g.groupOf).forEach(function (id) {
+        if (!g.results[id] && g.groupOf[id] > cur) off.push(id);
+      });
+    }
+    geoMap.off(off);
+  }
+
+  // The panel between sections; both clocks stand still behind it.
+  function geoSecIntroFor(g) {
+    if (!g.secOn || g.over || g.i >= g.order.length) return null;
+    var s = secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec);
+    return s && s.intro && !g.introduced[s.id] ? s : null;
+  }
+  function showGeoIntro(s) {
+    var g = geoGame;
+    g.pausedAt = clockNow();
+    g.intro = s.id;
+    g.introAt = Date.now();
+    $("geo-stage").hidden = true;
+    $("geo-sec-intro-name").textContent = secName(s);
+    $("geo-sec-intro").hidden = false;
+    $("geo-sec-intro-go").focus();
+    geoHud();
+  }
+  function endGeoIntro() {
+    var g = geoGame;
+    if (!g || !g.intro) return;
+    if (Date.now() - (g.introAt || 0) < 500) return;
+    var gap = clockNow() - g.pausedAt;
+    g.t0 += gap;
+    g.placeAt = (g.placeAt || g.t0) + gap;
+    g.pausedAt = 0;
+    g.introduced[g.intro] = true;
+    g.intro = null;
+    $("geo-sec-intro").hidden = true;
+    $("geo-stage").hidden = false;
+    askPlace();
+    geoHud();
+    saveAsYouGo();
+  }
+  $("geo-sec-intro-go").addEventListener("click", endGeoIntro);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && geoGame && geoGame.intro && !$("scr-geo").hidden) { e.preventDefault(); endGeoIntro(); }
+  });
+
   function skipGeo() {
     var g = geoGame;
-    if (!g || g.over || g.order.length - g.i < 2) return;
+    if (!g || g.over || g.pausedAt || !geoSkippable(g)) return;
     var id = g.order.splice(g.i, 1)[0];
-    g.order.push(id);
+    if (g.secOn) {
+      var at = g.i;
+      while (at < g.order.length && g.groupOf[g.order[at]] === g.groupOf[id]) at++;
+      g.order.splice(at, 0, id);
+    } else g.order.push(id);
     g.skips++;
     g.tries = 0;          // the next run at it starts clean
     geoHud();
@@ -10153,7 +10814,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function askPlace() {
     var g = geoGame;
     if (!g) return;
-    g.placeAt = Date.now();
+    g.placeAt = clockNow();
+    applyGeoSecView();
+    var introS = geoSecIntroFor(g);
+    if (introS) { showGeoIntro(introS); return; }
     // Only typing picks the place out: it is the question there. Doing it
     // while clicking would point at the answer.
     var pick = opts.geoMode === "type" && !g.over && g.i < g.order.length;
@@ -10185,7 +10849,12 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var g = geoGame;
     if (!g || g.over) return;
     g.over = true;
-    g.t1 = Date.now();
+    g.t1 = clockNow();
+    if (geoMap) geoMap.off([]);
+    g.intro = null;
+    g.pausedAt = 0;
+    $("geo-sec-intro").hidden = true;
+    $("geo-stage").hidden = false;
     if (g.saveId) dropUnfinished(g.saveId);
     clearAway();
     stopGeoClock();
@@ -10443,18 +11112,18 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       var title = (d.title || (isGeo(d) ? "Untitled map quiz" : "Untitled quiz")) + " › " + sb.name;
       if (isGeo(d)) {
         return { v: 1, kind: "geo", title: title, places: geoSubPlacesDeep(d, sb),
-                 subs: cleanSubs(kidsOf(sb)), color: d.color || null };
+                 sections: sectionsForShare(d), subs: cleanSubs(kidsOf(sb)), color: d.color || null };
       }
       return { v: 1, kind: "vocab", title: title, langA: d.langA || "", langB: d.langB || "",
-               pairs: subPairsDeep(d, sb), subs: cleanSubs(kidsOf(sb)), color: d.color || null };
+               pairs: subPairsDeep(d, sb), sections: sectionsForShare(d), subs: cleanSubs(kidsOf(sb)), color: d.color || null };
     }
     if (isGeo(d)) {
       return { v: 1, kind: "geo", title: d.title || "Untitled map quiz",
-               places: d.places || [], subs: cleanSubs(d.subs), color: d.color || null };
+               places: d.places || [], sections: sectionsForShare(d), subs: cleanSubs(d.subs), color: d.color || null };
     }
     return { v: 1, kind: "vocab", title: d.title || "Untitled quiz",
              langA: d.langA || "", langB: d.langB || "", pairs: d.pairs || [],
-             subs: cleanSubs(d.subs), color: d.color || null };
+             sections: sectionsForShare(d), subs: cleanSubs(d.subs), color: d.color || null };
   }
 
   // Enough to tell one version of a quiz from the next, so that shuffling
@@ -10624,6 +11293,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- the panel ---------------- */
   function closeShare() {
+    $("share-panel").dataset.mode = "";
     $("share-panel").hidden = true;
     $("share-scrim").hidden = true;
   }
@@ -10917,6 +11587,549 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     $("shared-foot").hidden = false;
   }
 
+  /* ================= linking devices =================
+     Everything this browser keeps (quizzes, folders, the bin, best scores,
+     options, unfinished rounds) is mirrored to one file in the site's own
+     repository, on a branch of its own called `sync` -- GitHub Pages builds
+     only `main`, so syncing never redeploys the site. A device joins with
+     a link code holding the file's id and the GitHub token, which is why
+     the code is as good as a password. The file is plain JSON in a public
+     repository (the owner's choice, 2026-12-03).
+
+     Changes meet by a three-way merge: each device remembers a fingerprint
+     of every item as it was at its last sync (the base), so an item
+     changed on one side only takes that side, an item gone from one side
+     and untouched on the other is gone, and only an item changed on both
+     sides needs a winner -- the newer quiz.
+  ==================================================== */
+  var LINK_KEY = "qp:link", LINK_BASE = "qp:link-base", SYNC_BRANCH = "sync";
+  var SYNC_SKIP = { "qp:gh": 1, "qp:gh-ends": 1, "qp:tab": 1, "qp:away": 1, "qp:link": 1, "qp:link-base": 1 };
+  var SYNC_COLL = { "qp:decks": "id", "qp:folders": "id", "qp:trash": "tid", "qp:unfinished": "id" };
+  var syncState = { busy: false, again: false, timer: null, etag: null, err: "", applying: false };
+
+  function linkInfo() { return readStore(LINK_KEY, null); }
+  function setLinkInfo(v) {
+    try {
+      if (v) localStorage.setItem(LINK_KEY, JSON.stringify(v));
+      else { localStorage.removeItem(LINK_KEY); localStorage.removeItem(LINK_BASE); }
+    } catch (e) { /* storage off */ }
+  }
+  function syncPath(id) { return "sync/" + id + ".json"; }
+  function fp(v) { return v === undefined ? "-" : shareHash(JSON.stringify(v)); }
+
+  function localSnapshot() {
+    var o = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || k.indexOf("qp:") !== 0 || SYNC_SKIP[k]) continue;
+      try { o[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* not ours */ }
+    }
+    return o;
+  }
+  function baseOf(data) {
+    var b = {};
+    Object.keys(data).forEach(function (k) {
+      var e = { h: fp(data[k]) };
+      var idf = SYNC_COLL[k];
+      if (idf && Array.isArray(data[k])) {
+        e.i = {};
+        data[k].forEach(function (it) { if (it && it[idf] != null) e.i[it[idf]] = fp(it); });
+      }
+      b[k] = e;
+    });
+    return b;
+  }
+  function itemTime(it) { return (it && (it.mt || it.at || it.deletedAt)) || 0; }
+
+  function mergeColl(l, r, bi, idf) {
+    bi = bi || null;
+    var rm = {}, lm = {}, out = [];
+    r.forEach(function (it) { if (it && it[idf] != null) rm[it[idf]] = it; });
+    l.forEach(function (it) {
+      if (!it || it[idf] == null) { out.push(it); return; }
+      var id = it[idf], ri = rm[id], bh = bi ? bi[id] : undefined;
+      lm[id] = true;
+      if (!ri) {
+        // Gone from the other side: deleted there if this side never
+        // touched it since, otherwise new or changed here and kept.
+        if (bh !== undefined && fp(it) === bh) return;
+        out.push(it);
+        return;
+      }
+      var lh = fp(it), rh = fp(ri);
+      if (lh === rh || bh === rh) out.push(it);
+      else if (bh === lh) out.push(ri);
+      else out.push(itemTime(ri) > itemTime(it) ? ri : it);
+    });
+    r.forEach(function (it, idx) {
+      if (!it || it[idf] == null || lm[it[idf]]) return;
+      var bh = bi ? bi[it[idf]] : undefined;
+      if (bh !== undefined && fp(it) === bh) return;   // deleted here
+      out.splice(Math.min(idx, out.length), 0, it);
+    });
+    return out;
+  }
+
+  function mergeData(local, remote, base) {
+    base = base || {};
+    var out = {}, keys = {};
+    Object.keys(local).concat(Object.keys(remote)).forEach(function (k) { keys[k] = true; });
+    Object.keys(keys).forEach(function (k) {
+      var l = local[k], r = remote[k], b = base[k], lh = fp(l), rh = fp(r), v;
+      if (lh === rh) v = l;
+      else if (b && lh === b.h) v = r;
+      else if (b && rh === b.h) v = l;
+      else if (SYNC_COLL[k] && Array.isArray(l) && Array.isArray(r)) v = mergeColl(l, r, b && b.i, SYNC_COLL[k]);
+      else if (typeof l === "number" && typeof r === "number") v = Math.max(l, r);
+      else v = l !== undefined ? l : r;
+      if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+
+  /* Writing what came from another device into this one, then drawing
+     what it changed. A word list open on screen is brought up to date
+     only while nothing in it is being typed in. */
+  function applyLocal(data) {
+    var before = localSnapshot();
+    syncState.applying = true;
+    try {
+      Object.keys(before).forEach(function (k) { if (!(k in data)) localStorage.removeItem(k); });
+      Object.keys(data).forEach(function (k) {
+        if (fp(before[k]) !== fp(data[k])) localStorage.setItem(k, JSON.stringify(data[k]));
+      });
+    } catch (e) { /* storage full: the next sync tries again */ }
+    syncState.applying = false;
+    if (fp(before["qp:opts"]) !== fp(data["qp:opts"]) && data["qp:opts"]) {
+      Object.keys(opts).forEach(function (k) { if (k in data["qp:opts"]) opts[k] = data["qp:opts"][k]; });
+      applyOpts();
+      applyGeoLimit();
+    }
+    renderSaved();
+    renderUnfinished();
+    if (deck && deck.id && !$("scr-deck").hidden) {
+      var fresh = deckById(deck.id), act = document.activeElement;
+      if (fresh && deckSig(fresh) !== deckSig(deck) && !(act && act.closest && act.closest("#scr-deck input, #scr-deck textarea"))) {
+        deck = JSON.parse(JSON.stringify(fresh));
+        renderDeck();
+      }
+    }
+  }
+
+  function ghApi(path, init) {
+    init = init || {};
+    init.headers = Object.assign({
+      Authorization: "Bearer " + ghToken(),
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    }, init.headers || {});
+    return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/" + path, init);
+  }
+  function unb64(s) {
+    var bin = atob(String(s).replace(/\s/g, ""));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  // -> { missing } | { same } | { sha, data }
+  function fetchSynced(id, useEtag) {
+    var head = {};
+    if (useEtag && syncState.etag) head["If-None-Match"] = syncState.etag;
+    return ghApi("contents/" + syncPath(id) + "?ref=" + SYNC_BRANCH, { cache: "no-store", headers: head }).then(function (r) {
+      if (r.status === 304) return { same: true };
+      if (r.status === 404) return { missing: true };
+      if (!r.ok) { var e = new Error("GitHub said " + r.status); e.status = r.status; throw e; }
+      syncState.etag = r.headers.get("etag");
+      return r.json().then(function (j) {
+        // Files over a megabyte come without their content; the blob has it.
+        var text = j.content ? Promise.resolve(unb64(j.content))
+          : ghApi("git/blobs/" + j.sha).then(function (b) { return b.json(); }).then(function (b) { return unb64(b.content); });
+        return text.then(function (t) {
+          var parsed = JSON.parse(t);
+          return { sha: j.sha, data: parsed.data || {} };
+        });
+      });
+    });
+  }
+
+  function ensureSyncBranch() {
+    return ghApi("git/ref/heads/" + SYNC_BRANCH).then(function (r) {
+      if (r.ok) return;
+      return ghApi("git/ref/heads/" + GH.branch).then(function (m) {
+        if (!m.ok) throw new Error("GitHub said " + m.status + " when asked for the main branch.");
+        return m.json();
+      }).then(function (m) {
+        return ghApi("git/refs", { method: "POST",
+          body: JSON.stringify({ ref: "refs/heads/" + SYNC_BRANCH, sha: m.object.sha }) });
+      }).then(function (c) {
+        if (!c.ok && c.status !== 422) throw new Error("GitHub said " + c.status + " when making the sync branch.");
+      });
+    });
+  }
+
+  // -> the new sha. A 409 means another device wrote first.
+  function pushSynced(id, data, sha, madeBranch) {
+    var body = { message: "Sync from a linked device", branch: SYNC_BRANCH,
+                 content: b64(JSON.stringify({ v: 1, at: Date.now(), data: data })) };
+    if (sha) body.sha = sha;
+    return ghApi("contents/" + syncPath(id), { method: "PUT", body: JSON.stringify(body) }).then(function (r) {
+      if (r.ok) return r.json().then(function (j) { syncState.etag = null; return j.content.sha; });
+      if ((r.status === 404 || r.status === 422) && !madeBranch && !sha) {
+        return ensureSyncBranch().then(function () { return pushSynced(id, data, sha, true); });
+      }
+      var e = new Error(r.status === 409 ? "conflict" : "GitHub said " + r.status);
+      e.status = r.status;
+      throw e;
+    });
+  }
+
+  function roundLive() { return (typeof vocabLive === "function" && vocabLive()) || (typeof geoLive === "function" && geoLive()); }
+
+  /* One sync: fetch, merge, write here what changed there, push what
+     changed here. Never two at once; a request during one runs after. */
+  function syncNow(why, tries) {
+    var link = linkInfo();
+    if (!link || !ghToken() || SHARED) return Promise.resolve();
+    if (syncState.busy) { syncState.again = true; return Promise.resolve(); }
+    syncState.busy = true;
+    drawLinkBtn();
+    var base = readStore(LINK_BASE, null);
+    return fetchSynced(link.id, why === "poll").then(function (rem) {
+      var local = localSnapshot();
+      var localChanged = !base || fp(local) !== fp(baseSnapshotKeyless(base, local));
+      if (rem.same || (rem.sha && rem.sha === link.sha)) {
+        if (!localChanged) return null;
+        if (why !== "hidden" && why !== "now" && roundLive()) { syncState.again = false; return "later"; }
+        return pushSynced(link.id, local, link.sha).then(function (sha) { done(sha, local); });
+      }
+      if (rem.missing) {
+        return pushSynced(link.id, local, null).then(function (sha) { done(sha, local); });
+      }
+      var merged = mergeData(local, rem.data, base);
+      if (fp(merged) !== fp(local)) applyLocal(merged);
+      if (fp(merged) === fp(rem.data)) { done(rem.sha, merged); return null; }
+      return pushSynced(link.id, merged, rem.sha).then(function (sha) { done(sha, merged); });
+    }).then(function (res) {
+      syncState.err = "";
+      if (res === "later") schedulePush(20000);
+    }, function (err) {
+      if (err && err.status === 409 && (tries || 0) < 2) {
+        syncState.busy = false;
+        return syncNow(why, (tries || 0) + 1);
+      }
+      syncState.err = err && (err.status === 401 || err.status === 403)
+        ? "GitHub refused the token. It may have expired: link this device again with a fresh code."
+        : "Couldn't reach GitHub (" + ((err && err.message) || "offline") + "). It will try again.";
+    }).then(function () {
+      syncState.busy = false;
+      drawLinkBtn();
+      if (!$("share-panel").hidden && $("share-panel").dataset.mode === "link") drawLinkPanel();
+      if (syncState.again) { syncState.again = false; schedulePush(1500); }
+    });
+
+    function done(sha, data) {
+      var l = linkInfo();
+      if (!l) return;
+      l.sha = sha;
+      l.at = Date.now();
+      setLinkInfo(l);
+      writeStoreRaw(LINK_BASE, baseOf(data));
+    }
+  }
+  // Has anything here changed since the last sync? The base keeps only
+  // fingerprints, so it is compared key by key.
+  function baseSnapshotKeyless(base, local) {
+    var same = Object.keys(local).length === Object.keys(base).length &&
+      Object.keys(local).every(function (k) { return base[k] && base[k].h === fp(local[k]); });
+    return same ? local : null;
+  }
+  function writeStoreRaw(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* full */ } }
+
+  function schedulePush(ms) {
+    clearTimeout(syncState.timer);
+    syncState.timer = setTimeout(function () { syncNow("push"); }, ms);
+  }
+  function syncDirty(key) {
+    if (syncState.applying || SYNC_SKIP[key] || key.indexOf("qp:") !== 0 || !linkInfo()) return;
+    schedulePush(4000);
+  }
+
+  function drawLinkBtn() {
+    var b = $("link-btn"), link = linkInfo();
+    if (!b) return;
+    b.classList.toggle("on", !!link && !syncState.err);
+    b.classList.toggle("busy", !!link && syncState.busy);
+    b.classList.toggle("err", !!link && !!syncState.err);
+    b.textContent = link ? "Linked" : "Link devices";
+    b.title = link ? (syncState.err || "This device is linked. Click for the link code or to unlink.") : "Have your quizzes on all your devices";
+  }
+
+  function linkCode(link) { return "QM1." + link.id + "." + ghToken(); }
+  function parseLinkCode(text) {
+    var m = /^QM1\.([a-z0-9]+)\.(\S+)$/.exec(String(text || "").trim());
+    return m ? { id: m[1], token: m[2] } : null;
+  }
+  function newSyncId() {
+    var a = new Uint8Array(12), s = "";
+    crypto.getRandomValues(a);
+    for (var i = 0; i < a.length; i++) s += (a[i] % 36).toString(36);
+    return s;
+  }
+
+  /* ---------- the panel ---------- */
+  function openLinkPanel(prefill) {
+    $("share-panel").dataset.mode = "link";
+    $("share-title").textContent = "Link devices";
+    $("share-panel").hidden = false;
+    $("share-scrim").hidden = false;
+    drawLinkPanel(prefill);
+  }
+
+  function para(body, text, cls) {
+    var p = document.createElement("p");
+    if (cls) p.className = cls;
+    p.textContent = text;
+    body.appendChild(p);
+    return p;
+  }
+  function btn(text, cls) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn btn-sm " + (cls || "");
+    b.textContent = text;
+    return b;
+  }
+
+  function drawLinkPanel(prefill) {
+    var body = $("share-body"), link = linkInfo();
+    body.textContent = "";
+    if (link) { drawLinkedPanel(body, link); return; }
+
+    para(body, "Link this device to your other devices and they all keep the same quizzes, folders, bin, best scores, options and unfinished rounds — saved to your GitHub repository a few seconds after each change.");
+    para(body, "The synced copy is a plain file in the public repository, so anyone browsing it can read your quizzes.", "link-warn");
+
+    var h1 = document.createElement("label");
+    h1.textContent = "Already linked somewhere else? Paste its link code";
+    h1.setAttribute("for", "link-code-in");
+    body.appendChild(h1);
+    var row = document.createElement("div");
+    row.className = "link-code";
+    var field = document.createElement("input");
+    field.id = "link-code-in";
+    field.type = "password";
+    field.autocomplete = "off";
+    field.placeholder = "QM1.…";
+    if (prefill) field.value = prefill;
+    var go = btn("Link", "btn-primary");
+    row.appendChild(field);
+    row.appendChild(go);
+    body.appendChild(row);
+    var said = para(body, "");
+    field.addEventListener("keydown", function (e) { if (e.key === "Enter") go.click(); });
+    go.addEventListener("click", function () {
+      var c = parseLinkCode(field.value);
+      if (!c) { said.className = "link-warn"; said.textContent = "That is not a link code. It starts with QM1."; return; }
+      go.disabled = true;
+      said.className = "";
+      said.textContent = "Looking for your synced quizzes…";
+      var oldToken = ghToken();
+      setGhToken(c.token);
+      fetchSynced(c.id, false).then(function (rem) {
+        if (rem.missing) throw new Error("No synced quizzes go with that code. Check it was copied whole.");
+        joinWith(c.id, rem, body);
+      }).catch(function (err) {
+        setGhToken(oldToken);
+        go.disabled = false;
+        said.className = "link-warn";
+        said.textContent = err.status === 401 || err.status === 403
+          ? "GitHub refused the token in that code. Make a fresh code on a linked device."
+          : err.message;
+      });
+    });
+
+    var h2 = document.createElement("label");
+    h2.textContent = "Or start with this device";
+    body.appendChild(h2);
+    para(body, "Makes a link code from this device's quizzes. Then open the site on your other device and paste the code there.");
+    if (!ghToken()) {
+      var tl = document.createElement("label");
+      tl.setAttribute("for", "link-token");
+      tl.textContent = "GitHub token (Contents: read and write on " + GH.owner + "/" + GH.repo + ")";
+      body.appendChild(tl);
+      var tf = document.createElement("input");
+      tf.className = "token";
+      tf.id = "link-token";
+      tf.type = "password";
+      tf.autocomplete = "off";
+      tf.placeholder = "github_pat_…";
+      body.appendChild(tf);
+      var mk = document.createElement("a");
+      mk.href = "https://github.com/settings/personal-access-tokens/new";
+      mk.target = "_blank";
+      mk.rel = "noopener";
+      mk.textContent = "Make one on GitHub ↗";
+      mk.style.fontSize = "13px";
+      body.appendChild(mk);
+    }
+    var start = btn("Start syncing this device", "btn-primary");
+    start.style.marginTop = "12px";
+    start.style.display = "block";
+    body.appendChild(start);
+    var said2 = para(body, "");
+    start.addEventListener("click", function () {
+      var tfield = $("link-token");
+      if (tfield) {
+        var t = tfield.value.trim();
+        if (!t) { tfield.focus(); return; }
+        setGhToken(t);
+      }
+      start.disabled = true;
+      said2.className = "";
+      said2.textContent = "Checking the token with GitHub…";
+      checkToken().then(function () {
+        said2.textContent = "Saving this device's quizzes…";
+        var id = newSyncId(), data = localSnapshot();
+        return pushSynced(id, data, null).then(function (sha) {
+          setLinkInfo({ id: id, sha: sha, at: Date.now() });
+          writeStoreRaw(LINK_BASE, baseOf(data));
+          syncState.err = "";
+          drawLinkBtn();
+          drawLinkPanel();
+          showCode();
+        });
+      }).catch(function (err) {
+        if (tfield) setGhToken("");
+        start.disabled = false;
+        said2.className = "link-warn";
+        said2.textContent = err.message;
+      });
+    });
+  }
+
+  // Joining when this device already holds quizzes of its own: asked.
+  function joinWith(id, rem, body) {
+    var local = localSnapshot();
+    var own = (local["qp:decks"] || []).length + (local["qp:folders"] || []).length;
+    function finish(data, push) {
+      applyLocal(data);
+      setLinkInfo({ id: id, sha: rem.sha, at: Date.now() });
+      writeStoreRaw(LINK_BASE, baseOf(rem.data));
+      drawLinkBtn();
+      drawLinkPanel();
+      if (push) syncNow("now");
+    }
+    if (!own) { finish(rem.data, false); return; }
+    body.textContent = "";
+    var nOwn = (local["qp:decks"] || []).length;
+    para(body, "This device already has " + (nOwn === 1 ? "1 quiz" : nOwn + " quizzes") + " of its own. What should happen to " + (nOwn === 1 ? "it" : "them") + "?");
+    var box = document.createElement("div");
+    box.className = "link-choices";
+    var merge = btn("Merge both — every quiz from both devices", "btn-primary");
+    var keep = btn("Keep this device's — the other devices get this one's quizzes");
+    var repl = btn("Use the linked devices' quizzes — this device's own go to the bin for 7 days");
+    [merge, keep, repl].forEach(function (b) { box.appendChild(b); });
+    body.appendChild(box);
+    merge.addEventListener("click", function () { finish(mergeData(local, rem.data, null), true); });
+    keep.addEventListener("click", function () {
+      confirmOn(keep, "Replace them on every device?", function () { finish(local, true); });
+    });
+    repl.addEventListener("click", function () {
+      var data = JSON.parse(JSON.stringify(rem.data));
+      var theirs = {};
+      (data["qp:decks"] || []).forEach(function (d) { theirs[d.id] = true; });
+      var bin = data["qp:trash"] || [];
+      (local["qp:decks"] || []).forEach(function (d) {
+        if (!theirs[d.id]) bin.unshift({ tid: uid(), kind: "quiz", deletedAt: Date.now(), payload: d });
+      });
+      data["qp:trash"] = bin;
+      finish(data, true);
+    });
+  }
+
+  var codeShown = false;
+  function showCode() { codeShown = true; drawLinkPanel(); }
+
+  function drawLinkedPanel(body, link) {
+    para(body, syncState.busy ? "Syncing…" :
+      syncState.err ? syncState.err :
+      "This device is linked. Last synced " + (link.at ? since(link.at) : "never") + ".",
+      syncState.err ? "link-warn" : "");
+    para(body, "To link another device, open the site there, choose Link devices and paste this code — or open the link on it.");
+    para(body, "Anyone with this code can read and change your quizzes and write to your GitHub repository. Treat it like a password.", "link-warn");
+    if (!codeShown) {
+      var show = btn("Show the link code", "btn-primary");
+      show.style.marginTop = "10px";
+      show.addEventListener("click", showCode);
+      body.appendChild(show);
+    } else {
+      var row = document.createElement("div");
+      row.className = "link-code";
+      var f = document.createElement("input");
+      f.readOnly = true;
+      f.value = linkCode(link);
+      var cp = btn("Copy code");
+      var cl = btn("Copy as link");
+      cp.addEventListener("click", function () { copyText(f.value, cp); });
+      cl.addEventListener("click", function () { copyText(siteRoot() + "#link=" + encodeURIComponent(f.value), cl); });
+      row.appendChild(f);
+      row.appendChild(cp);
+      row.appendChild(cl);
+      body.appendChild(row);
+    }
+    var foot = document.createElement("div");
+    foot.className = "row";
+    foot.style.marginTop = "18px";
+    var now = btn("Sync now");
+    now.addEventListener("click", function () { syncNow("now"); });
+    var un = btn("Unlink this device", "danger");
+    un.addEventListener("click", function () {
+      confirmOn(un, "Stop syncing here?", function () {
+        setLinkInfo(null);
+        codeShown = false;
+        syncState.err = "";
+        drawLinkBtn();
+        drawLinkPanel();
+      });
+    });
+    foot.appendChild(now);
+    foot.appendChild(un);
+    body.appendChild(foot);
+    para(body, "Unlinking keeps everything on this device; it just stops syncing.");
+  }
+
+  function copyText(text, b) {
+    var was = b.textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () {
+      b.textContent = "Copied ✓";
+    }, function () { b.textContent = "Select and copy it"; }).then(function () {
+      setTimeout(function () { b.textContent = was; }, 1600);
+    });
+  }
+
+  $("link-btn").addEventListener("click", function () { openLinkPanel(); });
+
+  function syncBoot() {
+    drawLinkBtn();
+    // A link opened from another device: #link=<code>. The code is taken
+    // out of the address at once, so it is not left in the history.
+    var m = /^#link=(.+)$/.exec(location.hash || "");
+    if (m) {
+      var code = decodeURIComponent(m[1]);
+      history.replaceState(history.state, "", location.pathname + location.search);
+      if (!linkInfo()) openLinkPanel(code);
+    }
+    // Listening from the start, linked or not: a device linked during
+    // this visit must pull from then on, not only after a reload.
+    document.addEventListener("visibilitychange", function () {
+      if (!linkInfo()) return;
+      syncNow(document.hidden ? "hidden" : "poll");
+    });
+    window.addEventListener("focus", function () { if (linkInfo()) syncNow("poll"); });
+    setInterval(function () { if (linkInfo() && !document.hidden) syncNow("poll"); }, 60000);
+    if (linkInfo()) syncNow("load");
+  }
+
   function openShared(id) {
     document.body.classList.add("is-shared");
     $("shared-foot").hidden = false;
@@ -10929,6 +12142,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       document.title = (data.title || "A quiz") + " · QuizMaker";
       if (data.kind === "geo") {
         geoPicked = (data.places || []).map(function (p) { return p; });
+        geoSecs = data.sections || [];
         geoEditId = null;
         $("geo-name").value = data.title || "";
         show("geo-setup");
@@ -10936,7 +12150,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         return;
       }
       loadDeck({ title: data.title, langA: data.langA, langB: data.langB,
-                 pairs: data.pairs || [], subs: data.subs || [], sample: false });
+                 pairs: data.pairs || [], sections: data.sections || [], subs: data.subs || [], sample: false });
     }).catch(function () {
       document.body.classList.remove("is-shared");
       sharedFailed("That shared quiz could not be found. The link may have been stopped — or it may be less than a minute old, since GitHub takes about that long to publish one.");
@@ -10953,6 +12167,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       opts.accents = !!storedOpts.accents;
       opts.typo = storedOpts.typo !== false;
       opts.retry = storedOpts.retry !== false;
+      opts.secShuffle = storedOpts.secShuffle !== false;
       opts.limit = [0, 10, 20, 30].indexOf(storedOpts.limit) >= 0 ? storedOpts.limit : 0;
       opts.mode = storedOpts.mode === "choice" ? "choice" : "type";
       opts.choices = storedOpts.choices >= 2 && storedOpts.choices <= 6 ? storedOpts.choices : 4;
@@ -10991,6 +12206,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     renderUnfinished();
     welcomeBack();
     navInit();
+    syncBoot();
   }
 
   if (window.claude && window.claude.hot) {
