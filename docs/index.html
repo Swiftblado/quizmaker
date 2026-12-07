@@ -1049,6 +1049,11 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
 .link-code{display:flex;gap:6px;margin-top:10px}
 .link-code input{flex:1;min-width:0;font:12.5px ui-monospace,Consolas,monospace;padding:7px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--surface-2);color:var(--ink)}
 .link-warn{color:var(--bad) !important;font-weight:600}
+.link-qr{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;text-align:center}
+.link-qr svg{width:min(240px,70vw);height:auto;display:block;border-radius:8px;border:1px solid var(--rule)}
+.link-qr p{margin:0;font-size:13px;color:var(--muted)}
+.link-scan{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.link-scan video{width:100%;max-height:280px;border-radius:9px;background:#000;object-fit:cover}
 body.is-shared #link-btn{display:none !important}
 .share-panel{
   position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -11590,6 +11595,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- the panel ---------------- */
   function closeShare() {
+    if ($("share-panel").dataset.mode === "link") { stopScan(); qrShown = false; }
     $("share-panel").dataset.mode = "";
     $("share-panel").hidden = true;
     $("share-scrim").hidden = true;
@@ -12174,6 +12180,236 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     return s;
   }
 
+  /* ---------- QR codes ----------
+     A small QR encoder, so a link code can go from a screen to a phone
+     camera without anything fetched from elsewhere. Byte mode, error
+     correction level M, version 1 to 40, whichever mask scores best. */
+  var qrMake = (function () {
+    var ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+    var BLOCKS = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+    function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+    function gfMul(x, y) {
+      var z = 0;
+      for (var i = 7; i >= 0; i--) {
+        z = (z << 1) ^ ((z >>> 7) * 0x11D);
+        z ^= ((y >>> i) & 1) * x;
+      }
+      return z;
+    }
+    function rsDivisor(degree) {
+      var r = [], root = 1, i, j;
+      for (i = 0; i < degree - 1; i++) r.push(0);
+      r.push(1);
+      for (i = 0; i < degree; i++) {
+        for (j = 0; j < r.length; j++) {
+          r[j] = gfMul(r[j], root);
+          if (j + 1 < r.length) r[j] ^= r[j + 1];
+        }
+        root = gfMul(root, 0x02);
+      }
+      return r;
+    }
+    function rsRemainder(data, div) {
+      var r = div.map(function () { return 0; });
+      data.forEach(function (b) {
+        var f = b ^ r.shift();
+        r.push(0);
+        div.forEach(function (c, i) { r[i] ^= gfMul(c, f); });
+      });
+      return r;
+    }
+    function rawModules(ver) {
+      var n = (16 * ver + 128) * ver + 64;
+      if (ver >= 2) {
+        var a = Math.floor(ver / 7) + 2;
+        n -= (25 * a - 10) * a - 55;
+        if (ver >= 7) n -= 36;
+      }
+      return n;
+    }
+    function dataCodewords(ver) { return Math.floor(rawModules(ver) / 8) - ECC[ver] * BLOCKS[ver]; }
+
+    return function (text) {
+      var bytes = Array.prototype.slice.call(new TextEncoder().encode(text));
+      var ver, ccBits;
+      for (ver = 1; ver <= 40; ver++) {
+        ccBits = ver < 10 ? 8 : 16;
+        if (4 + ccBits + bytes.length * 8 <= dataCodewords(ver) * 8) break;
+      }
+      if (ver > 40) throw new Error("Too long for a QR code");
+      var size = ver * 4 + 17, cap = dataCodewords(ver) * 8;
+
+      // The bits: mode, length, the bytes, a terminator, then padding.
+      var bits = [];
+      function put(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+      put(4, 4);
+      put(bytes.length, ccBits);
+      bytes.forEach(function (b) { put(b, 8); });
+      put(0, Math.min(4, cap - bits.length));
+      put(0, (8 - bits.length % 8) % 8);
+      for (var pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+      var data = [];
+      for (var i = 0; i < bits.length; i += 8) {
+        var v = 0;
+        for (var j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+        data.push(v);
+      }
+
+      // Split into blocks, add error correction, interleave.
+      var nBlocks = BLOCKS[ver], eccLen = ECC[ver], raw = Math.floor(rawModules(ver) / 8);
+      var nShort = nBlocks - raw % nBlocks, shortLen = Math.floor(raw / nBlocks);
+      var div = rsDivisor(eccLen), blocks = [], k = 0;
+      for (i = 0; i < nBlocks; i++) {
+        var dat = data.slice(k, k + shortLen - eccLen + (i < nShort ? 0 : 1));
+        k += dat.length;
+        var ecc = rsRemainder(dat, div);
+        if (i < nShort) dat.push(0);
+        blocks.push(dat.concat(ecc));
+      }
+      var words = [];
+      for (i = 0; i < blocks[0].length; i++) {
+        for (j = 0; j < blocks.length; j++) {
+          if (i !== shortLen - eccLen || j >= nShort) words.push(blocks[j][i]);
+        }
+      }
+
+      var mod = [], fn = [];
+      for (i = 0; i < size; i++) { mod.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+      function setF(x, y, dark) { mod[y][x] = dark; fn[y][x] = true; }
+
+      // Timing lines, finders, alignment patterns.
+      for (i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+      [[3, 3], [size - 4, 3], [3, size - 4]].forEach(function (c) {
+        for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+          var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = c[0] + dx, yy = c[1] + dy;
+          if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, d !== 2 && d !== 4);
+        }
+      });
+      var al = [];
+      if (ver > 1) {
+        var na = Math.floor(ver / 7) + 2;
+        var step = Math.floor((ver * 8 + na * 3 + 5) / (na * 4 - 4)) * 2;
+        al = [6];
+        for (var pos = size - 7; al.length < na; pos -= step) al.splice(1, 0, pos);
+      }
+      al.forEach(function (ay, ai) {
+        al.forEach(function (ax, aj) {
+          var last = al.length - 1;
+          if ((ai === 0 && aj === 0) || (ai === 0 && aj === last) || (ai === last && aj === 0)) return;
+          for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+            setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+          }
+        });
+      });
+      function formatBits(mask) {
+        var d = (0 << 3) | mask, r = d; // level M is 00
+        for (var t = 0; t < 10; t++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+        var b = ((d << 10) | r) ^ 0x5412, q;
+        for (q = 0; q <= 5; q++) setF(8, q, bit(b, q));
+        setF(8, 7, bit(b, 6));
+        setF(8, 8, bit(b, 7));
+        setF(7, 8, bit(b, 8));
+        for (q = 9; q < 15; q++) setF(14 - q, 8, bit(b, q));
+        for (q = 0; q < 8; q++) setF(size - 1 - q, 8, bit(b, q));
+        for (q = 8; q < 15; q++) setF(8, size - 15 + q, bit(b, q));
+        setF(8, size - 8, true);
+      }
+      formatBits(0);
+      if (ver >= 7) {
+        var r = ver;
+        for (i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+        var vb = (ver << 12) | r;
+        for (i = 0; i < 18; i++) {
+          var a = size - 11 + i % 3, b = Math.floor(i / 3);
+          setF(a, b, bit(vb, i));
+          setF(b, a, bit(vb, i));
+        }
+      }
+
+      // The codewords, in the zigzag, two columns at a time.
+      var n = 0;
+      for (var right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (var vert = 0; vert < size; vert++) {
+          for (j = 0; j < 2; j++) {
+            var x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+            if (!fn[y][x] && n < words.length * 8) {
+              mod[y][x] = bit(words[n >>> 3], 7 - (n & 7));
+              n++;
+            }
+          }
+        }
+      }
+
+      function flip(m) {
+        for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+          if (fn[y][x]) continue;
+          var inv;
+          switch (m) {
+            case 0: inv = (x + y) % 2 === 0; break;
+            case 1: inv = y % 2 === 0; break;
+            case 2: inv = x % 3 === 0; break;
+            case 3: inv = (x + y) % 3 === 0; break;
+            case 4: inv = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break;
+            case 5: inv = x * y % 2 + x * y % 3 === 0; break;
+            case 6: inv = (x * y % 2 + x * y % 3) % 2 === 0; break;
+            default: inv = ((x + y) % 2 + x * y % 3) % 2 === 0;
+          }
+          if (inv) mod[y][x] = !mod[y][x];
+        }
+      }
+      // The usual four penalties; the lowest wins.
+      function penalty() {
+        var p = 0, x, y, dark = 0, lines = [];
+        for (y = 0; y < size; y++) {
+          var row = "", col = "";
+          for (x = 0; x < size; x++) {
+            row += mod[y][x] ? "1" : "0";
+            col += mod[x][y] ? "1" : "0";
+            if (mod[y][x]) dark++;
+          }
+          lines.push(row, col);
+        }
+        lines.forEach(function (s) {
+          (s.match(/0{5,}|1{5,}/g) || []).forEach(function (run) { p += run.length - 2; });
+          var w = "0000" + s + "0000";
+          for (var at = 0; at <= w.length - 11; at++) {
+            var seg = w.substr(at, 11);
+            if (seg === "10111010000" || seg === "00001011101") p += 40;
+          }
+        });
+        for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++) {
+          var c = mod[y][x];
+          if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3;
+        }
+        var total = size * size;
+        p += (Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * 10;
+        return p;
+      }
+      var best = 0, bestP = Infinity;
+      for (var m = 0; m < 8; m++) {
+        flip(m);
+        formatBits(m);
+        var pen = penalty();
+        if (pen < bestP) { bestP = pen; best = m; }
+        flip(m);
+      }
+      flip(best);
+      formatBits(best);
+      return { size: size, version: ver, mask: best, dark: function (x, y) { return mod[y][x]; } };
+    };
+  })();
+
+  // Black on white whatever the theme, with the quiet border scanners need.
+  function qrSvg(text) {
+    var q = qrMake(text), path = "", border = 4, w = q.size + border * 2;
+    for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) {
+      if (q.dark(x, y)) path += "M" + (x + border) + "," + (y + border) + "h1v1h-1z";
+    }
+    return '<svg viewBox="0 0 ' + w + ' ' + w + '" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR code">' +
+      '<rect width="100%" height="100%" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+  }
+
   /* ---------- the panel ---------- */
   function openLinkPanel(prefill) {
     $("share-panel").dataset.mode = "link";
@@ -12198,8 +12434,75 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     return b;
   }
 
+  /* Reading a QR code with the camera, where the browser can (Chrome on
+     Android, for one). Elsewhere the phone's own camera app does it: the
+     code is a link that opens this page ready to link. */
+  var scanning = null;
+  function stopScan() {
+    if (!scanning) return;
+    scanning.stop = true;
+    if (scanning.stream) scanning.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (scanning.box) scanning.box.remove();
+    scanning = null;
+  }
+  function codeFromScan(raw) {
+    var m = /#link=([^&\s]+)/.exec(raw || "");
+    try { return m ? decodeURIComponent(m[1]) : String(raw || "").trim(); } catch (e) { return ""; }
+  }
+  function startScan(after, onCode, said) {
+    stopScan();
+    var me = { stop: false };
+    scanning = me;
+    var box = document.createElement("div");
+    box.className = "link-scan";
+    var video = document.createElement("video");
+    video.setAttribute("playsinline", "");
+    video.muted = true;
+    var cancel = btn("Stop scanning", "btn-ghost");
+    cancel.addEventListener("click", function () { stopScan(); said.textContent = ""; });
+    box.appendChild(video);
+    box.appendChild(cancel);
+    after.parentNode.insertBefore(box, after.nextSibling);
+    me.box = box;
+    said.className = "";
+    said.textContent = "Point the camera at the QR code on your linked device.";
+    function fail(text) {
+      if (scanning !== me) return;
+      stopScan();
+      said.className = "link-warn";
+      said.textContent = text;
+    }
+    BarcodeDetector.getSupportedFormats().then(function (f) {
+      if (f.indexOf("qr_code") < 0) throw { qr: true };
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    }).then(function (stream) {
+      if (me.stop) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      me.stream = stream;
+      video.srcObject = stream;
+      return video.play().then(function () {
+        var det = new BarcodeDetector({ formats: ["qr_code"] });
+        (function look() {
+          if (me.stop) return;
+          det.detect(video).then(function (found) {
+            if (me.stop) return;
+            var hit = null;
+            found.some(function (b) { var c = codeFromScan(b.rawValue); if (parseLinkCode(c)) { hit = c; return true; } return false; });
+            if (hit) { stopScan(); onCode(hit); return; }
+            if (found.length) said.textContent = "That QR code is not a link code. Use the one under Link devices on your linked device.";
+            setTimeout(look, 250);
+          }, function () { setTimeout(look, 500); });
+        })();
+      });
+    }).catch(function (err) {
+      if (err && err.qr) fail("This browser can't read QR codes. Scan it with the phone's camera app instead, or paste the code.");
+      else if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) fail("The camera wasn't allowed. Allow it in the browser's site settings, or paste the code instead.");
+      else fail("The camera couldn't be started. Scan with the phone's camera app instead, or paste the code.");
+    });
+  }
+
   function drawLinkPanel(prefill) {
     var body = $("share-body"), link = linkInfo();
+    stopScan();
     body.textContent = "";
     if (link) { drawLinkedPanel(body, link); return; }
 
@@ -12222,6 +12525,15 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     row.appendChild(field);
     row.appendChild(go);
     body.appendChild(row);
+    if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      var scan = btn("Scan a QR code");
+      scan.style.marginTop = "8px";
+      scan.addEventListener("click", function () {
+        startScan(scan, function (code) { field.value = code; go.click(); }, said);
+      });
+      body.appendChild(scan);
+      h1.textContent = "Already linked somewhere else? Paste its link code, or scan its QR code";
+    }
     var said = para(body, "");
     field.addEventListener("keydown", function (e) { if (e.key === "Enter") go.click(); });
     go.addEventListener("click", function () {
@@ -12248,7 +12560,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var h2 = document.createElement("label");
     h2.textContent = "Or start with this device";
     body.appendChild(h2);
-    para(body, "Makes a link code from this device's quizzes. Then open the site on your other device and paste the code there.");
+    para(body, "Makes a link code from this device's quizzes. Then open the site on your other device and paste the code there, or scan its QR code.");
     if (!ghToken()) {
       var tl = document.createElement("label");
       tl.setAttribute("for", "link-token");
@@ -12344,7 +12656,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     });
   }
 
-  var codeShown = false;
+  var codeShown = false, qrShown = false;
   function showCode() { codeShown = true; drawLinkPanel(); }
 
   function drawLinkedPanel(body, link) {
@@ -12352,7 +12664,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       syncState.err ? syncState.err :
       "This device is linked. Last synced " + (link.at ? since(link.at) : "never") + ".",
       syncState.err ? "link-warn" : "");
-    para(body, "To link another device, open the site there, choose Link devices and paste this code — or open the link on it.");
+    para(body, "To link another device, scan the QR code with it, or open the site there, choose Link devices and paste this code.");
     para(body, "Anyone with this code can read and change your quizzes and write to your GitHub repository. Treat it like a password.", "link-warn");
     if (!codeShown) {
       var show = btn("Show the link code", "btn-primary");
@@ -12374,6 +12686,26 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       row.appendChild(cl);
       body.appendChild(row);
     }
+    // Hidden until asked for, and again whenever the panel closes: on
+    // screen it is the token, for any camera pointed at it.
+    var qb = btn(qrShown ? "Hide QR code" : "Show QR code", qrShown ? "btn-ghost" : "");
+    qb.style.marginTop = "10px";
+    if (!codeShown) qb.style.marginLeft = "8px";
+    qb.addEventListener("click", function () { qrShown = !qrShown; drawLinkPanel(); });
+    body.appendChild(qb);
+    if (qrShown) {
+      var qr = document.createElement("div");
+      qr.className = "link-qr";
+      try {
+        qr.innerHTML = qrSvg(siteRoot() + "#link=" + encodeURIComponent(linkCode(link)));
+        var cap = document.createElement("p");
+        cap.textContent = "Scan it with the other device's camera and open the link, or use Scan a QR code under Link devices there.";
+        qr.appendChild(cap);
+      } catch (e) {
+        qr.textContent = "This code is too long for a QR code. Copy it instead.";
+      }
+      body.appendChild(qr);
+    }
     var foot = document.createElement("div");
     foot.className = "row";
     foot.style.marginTop = "18px";
@@ -12384,6 +12716,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       confirmOn(un, "Stop syncing here?", function () {
         setLinkInfo(null);
         codeShown = false;
+        qrShown = false;
         syncState.err = "";
         drawLinkBtn();
         drawLinkPanel();
@@ -12519,7 +12852,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
 })();
 </script>
-<p class="build-stamp">build ab648184</p>
+<p class="build-stamp">build 2456083b</p>
 
 <div class="update-nudge" id="update-nudge" role="status" hidden>
   <span>A new version is ready.</span>
