@@ -269,6 +269,12 @@ button{font:inherit;color:inherit}
 .sec-kill:hover{background:var(--bad-soft);color:var(--bad)}
 .sec-empty{padding:10px 18px 12px 34px;font-size:12.5px;color:var(--faint);font-style:italic;list-style:none;border-bottom:1px solid var(--rule-soft)}
 .sec-drop-on{outline:2px dashed var(--accent);outline-offset:-3px;background:var(--accent-soft)}
+.sec-head .sec-grip{padding:4px 4px 4px 0;margin-right:-4px}
+.geo-pick-bar{margin:8px 0 0}
+.geo-chip .pick{flex:none;width:14px;height:14px;margin:0 2px 0 0;accent-color:var(--accent);cursor:pointer}
+.geo-chip.picked{background:var(--accent-soft);border-color:var(--accent)}
+.geo-chips.choosing .geo-chip{cursor:pointer}
+.pick-menu .pick-out{color:var(--muted)}
 .sec-ghost{position:fixed;z-index:200;pointer-events:none;padding:5px 10px;border-radius:7px;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 body.sec-dragging,body.sec-dragging *{cursor:grabbing !important;user-select:none}
 .geo-sec{flex-basis:100%;border:1px solid var(--rule-soft);border-radius:10px;overflow:hidden;margin-top:4px}
@@ -282,7 +288,8 @@ body.sec-dragging,body.sec-dragging *{cursor:grabbing !important;user-select:non
 .sec-label b{color:var(--ink)}
 .sec-intro{text-align:center;padding:44px 20px 40px}
 .sec-intro h2{margin:6px 0 22px;font-size:28px}
-body.is-shared .sec-tools,body.is-shared .sec-grip,body.is-shared #btn-add-sec,body.is-shared #geo-add-sec{display:none !important}
+body.is-shared .sec-tools,body.is-shared .sec-grip,body.is-shared #btn-add-sec,body.is-shared #geo-add-sec,
+body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .pick{display:none !important}
 .m-f.m-off{pointer-events:none}
 .m-f.m-off .m-shape,.m-f.m-off .m-edge{fill:var(--land) !important;stroke:var(--land) !important}
 .m-f.m-off.m-dot,.m-f.m-off.m-line{display:none}
@@ -1259,7 +1266,7 @@ body.is-shared .entry-name{pointer-events:none;background:transparent;border-col
 .pick-menu{
   position:absolute;top:calc(100% + 6px);right:10px;z-index:5;display:flex;flex-direction:column;gap:6px;
   padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--rule);box-shadow:var(--shadow);
-  max-height:260px;overflow:auto;min-width:220px;
+  max-height:260px;overflow:auto;min-width:250px;
 }
 .pick-new{display:flex;gap:6px}
 .pick-new input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--rule);border-radius:7px;
@@ -1708,6 +1715,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       <div class="pick-bar" id="pick-bar" hidden>
         <span class="pick-count" id="pick-count"></span>
         <span class="sp"></span>
+        <button class="btn btn-sm" id="pick-sec" type="button">Add to sub-section</button>
         <button class="btn btn-sm" id="pick-add" type="button">Add to list</button>
         <button class="btn btn-sm" id="pick-del" type="button">Delete</button>
         <button class="btn btn-ghost btn-sm" id="pick-none" type="button">Clear</button>
@@ -1943,6 +1951,12 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
           <span class="sp"></span>
           <button class="btn btn-ghost btn-sm" id="geo-add-sec" type="button">Add a sub-section</button>
           <button class="btn btn-ghost btn-sm" id="geo-clear" type="button" hidden>Clear all</button>
+        </div>
+        <div class="pick-bar geo-pick-bar" id="geo-pick-bar" hidden>
+          <span class="pick-count" id="geo-pick-count"></span>
+          <span class="sp"></span>
+          <button class="btn btn-sm" id="geo-pick-sec" type="button">Add to sub-section</button>
+          <button class="btn btn-ghost btn-sm" id="geo-pick-none" type="button">Clear</button>
         </div>
         <div class="geo-chips" id="geo-chips"></div>
         <div class="geo-preview" id="geo-preview" hidden></div>
@@ -2702,6 +2716,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         if (e.draft) {
           geoPicked = JSON.parse(JSON.stringify(e.draft.places || []));
           geoSecs = JSON.parse(JSON.stringify(e.draft.sections || []));
+          geoSel = {};
           $("geo-name").value = e.draft.title || "";
         }
         show("geo-setup");
@@ -4957,6 +4972,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       if (subView && !mine.length) return;
       var head = secHeadEl("li", s, mine.length, {
         unit: words,
+        deck: deck,
+        move: function (tid) {
+          if (!moveSection(deck, s, tid)) return;
+          deck.sample = false;
+          if (isSavedDeck(deck)) persistDeck(deck);
+          renderDeck();
+        },
         change: function () { deck.sample = false; saveSoon(); },
         fold: function () { saveSoon(); renderDeck(); },
         remove: function () {
@@ -4983,7 +5005,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
 
   function dropPairs(p, target) {
-    var moving = picked[pairKey(p)] ? pickedPairs() : [p];
+    var moving = picked[pairKey(p)] ? pageOrder(deck, pickedPairs(), deck.pairs) : [p];
     var before = target.pairRef && moving.indexOf(target.pairRef) < 0 ? target.pairRef : null;
     deck.pairs = moveIntoSection(deck.pairs, moving, target.dataset.secDrop || "", before, deck);
     deck.sample = false;
@@ -5034,6 +5056,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function offerLists(anchor, onPick) {
     var old = document.querySelector(".pick-menu");
     if (old) old.remove();
+    Array.prototype.forEach.call(document.querySelectorAll(".pick-bar [data-open]"), function (b) {
+      if (b !== anchor) delete b.dataset.open;
+    });
     if (anchor.dataset.open === "1") { delete anchor.dataset.open; return; }
     anchor.dataset.open = "1";
 
@@ -5084,6 +5109,91 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     anchor.parentNode.appendChild(menu);
     field.focus();
   }
+
+  /* Where chosen things go, section-wise: one of the quiz's sub-sections,
+     out of them all, or into a new one named here. onPick(id) with "" for
+     none, or onPick(null, name) for a new one. */
+  function offerSections(anchor, d, countOf, onPick) {
+    var old = document.querySelector(".pick-menu");
+    if (old) old.remove();
+    Array.prototype.forEach.call(document.querySelectorAll(".pick-bar [data-open]"), function (b) {
+      if (b !== anchor) delete b.dataset.open;
+    });
+    if (anchor.dataset.open === "1") { delete anchor.dataset.open; return; }
+    anchor.dataset.open = "1";
+    var menu = document.createElement("div");
+    menu.className = "pick-menu";
+    function done() { menu.remove(); delete anchor.dataset.open; }
+    sectionsOf(d).forEach(function (s) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm";
+      b.textContent = secName(s) + " · " + countOf(s);
+      b.addEventListener("click", function () { done(); onPick(s.id); });
+      menu.appendChild(b);
+    });
+    if (sectionsOf(d).length) {
+      var out = document.createElement("button");
+      out.type = "button";
+      out.className = "btn btn-ghost btn-sm pick-out";
+      out.textContent = "Not in a sub-section";
+      out.addEventListener("click", function () { done(); onPick(""); });
+      menu.appendChild(out);
+    }
+    var row = document.createElement("div");
+    row.className = "pick-new";
+    var field = document.createElement("input");
+    field.placeholder = "Name a new sub-section";
+    field.maxLength = 40;
+    var go = document.createElement("button");
+    go.type = "button";
+    go.className = "btn btn-sm btn-primary";
+    go.textContent = "Add";
+    function take() {
+      var name = field.value.trim();
+      if (!name) { field.focus(); return; }
+      done();
+      onPick(null, name);
+    }
+    go.addEventListener("click", take);
+    field.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); take(); }
+      if (e.key === "Escape") { e.preventDefault(); done(); }
+    });
+    row.appendChild(field);
+    row.appendChild(go);
+    menu.appendChild(row);
+    anchor.parentNode.appendChild(menu);
+    field.focus();
+  }
+
+  // Sends chosen things into a section: a new one if named, and opens it
+  // so they can be seen where they went. Returns the section, or null.
+  function sendToSection(d, sid, name) {
+    if (sid == null) { var made = addSection(d); made.name = name; sid = made.id; }
+    var s = secById(d, sid);
+    if (s) delete s.closed;
+    return s;
+  }
+
+  $("pick-sec").addEventListener("click", function () {
+    var chosen = pickedPairs();
+    if (!chosen.length) return;
+    offerSections(this, deck, function (s) {
+      return words(deck.pairs.filter(function (p) { return p.sec === s.id; }).length);
+    }, function (sid, name) {
+      var s = sendToSection(deck, sid, name);
+      deck.pairs = moveIntoSection(deck.pairs, pageOrder(deck, chosen, deck.pairs), s ? s.id : "", null, deck);
+      deck.sample = false;
+      var kept = isSavedDeck(deck);
+      if (kept) persistDeck(deck);
+      clearPicks();
+      renderDeck();
+      flashDeckNote(words(chosen.length) + (s ? " moved into “" + secName(s) + "”" : " taken out of their sub-sections") +
+        (kept ? "" : " · save the quiz to keep it"));
+    });
+  });
 
   function addPairsToSub(pairs, path) {
     // A list inside the one that is open, when that is where you are.
@@ -5378,6 +5488,26 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       return o;
     });
   }
+  // Things in the order the page shows them: the ones in no section
+  // first, then section by section, each in the order of `arr`.
+  function pageOrder(d, items, arr) {
+    return items.map(function (it) { return [secIndex(d, it), arr.indexOf(it), it]; })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+      .map(function (x) { return x[2]; });
+  }
+  // A section dragged onto another lands where that one was: above it if
+  // it came from below, below it if it came from above. Onto the things
+  // in no section, it goes first.
+  function moveSection(d, s, tid) {
+    var secs = sectionsOf(d).slice(), from = secs.indexOf(s);
+    if (from < 0 || tid === s.id) return false;
+    var to = tid ? secs.indexOf(secById(d, tid)) : 0;
+    if (to < 0 || to === from) return false;
+    secs.splice(from, 1);
+    secs.splice(to, 0, s);
+    d.sections = secs;
+    return true;
+  }
   // Moves the dragged things into a section (sid, or "" for none), just
   // before `before` if one was dropped on, else at the end of that section.
   function moveIntoSection(arr, moving, sid, before, d) {
@@ -5448,6 +5578,27 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     kill.addEventListener("click", function () { h.remove(); });
     tools.appendChild(intro);
     tools.appendChild(kill);
+    if (h.move && sectionsOf(h.deck).length > 1) {
+      var sg = document.createElement("span");
+      sg.className = "sec-grip";
+      sg.textContent = "⋮⋮";
+      sg.title = "Drag to move this sub-section";
+      sg.setAttribute("aria-hidden", "true");
+      secDragFrom(sg, function (t) {
+        var secs = sectionsOf(h.deck), tid = t ? t.dataset.secDrop : null;
+        if (tid == null || tid === s.id) return secName(s);
+        var mi = secs.indexOf(s), ti = tid ? secs.indexOf(secById(h.deck, tid)) : -1;
+        if (ti < 0) return secName(s) + " → first";
+        return secName(s) + (ti < mi ? " → above " : " → below ") + secName(secs[ti]);
+      }, function (t) { h.move(t.dataset.secDrop || ""); }, function (t) {
+        // The heading of the section it would land by lights up, not the
+        // one word or place under the pointer.
+        var root = t.closest(".pairs, .geo-chips"), tid = t.dataset.secDrop;
+        var mark = root && (tid ? root.querySelector('.sec-head[data-sec-drop="' + tid + '"]') : root.querySelector(".sec-none"));
+        return mark || t;
+      });
+      head.appendChild(sg);
+    }
     head.appendChild(fold);
     head.appendChild(name);
     head.appendChild(cnt);
@@ -5458,12 +5609,12 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* Dragging by a grip, with the pointer (mouse, pen or finger alike):
      whatever carries data-sec-drop under the pointer is where it lands. */
-  function secDragFrom(grip, label, onDrop) {
+  function secDragFrom(grip, label, onDrop, markOf) {
     grip.addEventListener("pointerdown", function (e) {
       if (e.button !== 0 || SHARED) return;
       e.preventDefault();
       e.stopPropagation();
-      var ghost = null, over = null, moved = false, sx = e.clientX, sy = e.clientY;
+      var ghost = null, over = null, lit = null, moved = false, sx = e.clientX, sy = e.clientY;
       var scroller = grip.closest(".pairs");
       try { grip.setPointerCapture(e.pointerId); } catch (err) {}
       function find(x, y) {
@@ -5476,7 +5627,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
           moved = true;
           ghost = document.createElement("div");
           ghost.className = "sec-ghost";
-          ghost.textContent = label();
+          ghost.textContent = label(null);
           document.body.appendChild(ghost);
           document.body.classList.add("sec-dragging");
         }
@@ -5484,9 +5635,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         ghost.style.top = (ev.clientY + 10) + "px";
         var t = find(ev.clientX, ev.clientY);
         if (t !== over) {
-          if (over) over.classList.remove("sec-drop-on");
+          if (lit) lit.classList.remove("sec-drop-on");
           over = t;
-          if (over) over.classList.add("sec-drop-on");
+          lit = over ? (markOf ? markOf(over) : over) : null;
+          if (lit) lit.classList.add("sec-drop-on");
+          ghost.textContent = label(over);
         }
         if (scroller) {
           var r = scroller.getBoundingClientRect();
@@ -5500,7 +5653,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         grip.removeEventListener("pointercancel", end);
         if (ghost) ghost.remove();
         document.body.classList.remove("sec-dragging");
-        if (over) over.classList.remove("sec-drop-on");
+        if (lit) lit.classList.remove("sec-drop-on");
         if (moved && over && ev.type === "pointerup") onDrop(over);
       }
       grip.addEventListener("pointermove", move);
@@ -9902,6 +10055,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   /* ---------------- building a map quiz ---------------- */
   var geoPicked = [];      // the places in the quiz being built
   var geoSecs = [];        // its sub-sections, kept with it until Start
+  var geoSel = {};         // the places ticked, by id
   var geoEditId = null;    // the saved quiz being edited, if any
   var geoPreview = null;   // the preview map under the chips
   var osmHits = null;      // the last OpenStreetMap answer, and what it answered
@@ -10096,9 +10250,31 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       host.appendChild(none);
     }
     var chipEls = [];
+    var have = {};
+    geoPicked.forEach(function (p) { have[p.id] = true; });
+    Object.keys(geoSel).forEach(function (id) { if (!have[id]) delete geoSel[id]; });
     geoPicked.forEach(function (p) {
       var chip = document.createElement("span");
-      chip.className = "geo-chip" + (p.decoy ? " decoy" : "") + (subIds && !subIds[p.id] ? " off-sub" : "");
+      chip.className = "geo-chip" + (p.decoy ? " decoy" : "") + (subIds && !subIds[p.id] ? " off-sub" : "") +
+        (geoSel[p.id] ? " picked" : "");
+      var tick = document.createElement("input");
+      tick.type = "checkbox";
+      tick.className = "pick";
+      tick.checked = !!geoSel[p.id];
+      tick.setAttribute("aria-label", "Choose " + p.n);
+      function setTick(on) {
+        tick.checked = on;
+        if (on) geoSel[p.id] = true; else delete geoSel[p.id];
+        chip.classList.toggle("picked", on);
+        drawGeoPickBar();
+      }
+      tick.addEventListener("change", function () { setTick(tick.checked); });
+      // Once a choice is under way, anywhere on a chip ticks it.
+      chip.addEventListener("click", function (e) {
+        if (!geoChosen().length || e.target === tick) return;
+        if (e.target.closest("button, .sec-grip")) return;
+        setTick(!tick.checked);
+      });
       var n = document.createElement("span");
       n.textContent = p.n + " ";
       var k = document.createElement("small");
@@ -10130,8 +10306,12 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       grip.textContent = "⋮⋮";
       grip.title = "Drag into a sub-section";
       grip.setAttribute("aria-hidden", "true");
-      secDragFrom(grip, function () { return p.n; }, function (t) { dropPlaces(p, t); });
+      secDragFrom(grip, function () {
+        var k = geoSel[p.id] ? geoChosen().length : 1;
+        return k > 1 ? places(k) : p.n;
+      }, function (t) { dropPlaces(p, t); });
       chip.appendChild(grip);
+      chip.appendChild(tick);
       chip.appendChild(n);
       chip.appendChild(ask);
       chip.appendChild(x);
@@ -10140,6 +10320,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     });
     placeGeoSections(host, chipEls);
     $("geo-opt-secshuffle").hidden = !geoSecs.length;
+    drawGeoPickBar();
 
     var play = $("geo-play");
     if (subIds) {
@@ -10200,6 +10381,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       block.dataset.secDrop = s.id;
       block.appendChild(secHeadEl("div", s, mine.length, {
         unit: places,
+        deck: sd,
+        move: function (tid) {
+          var at = geoSecDeck();
+          if (!moveSection(at, s, tid)) return;
+          geoSecs = at.sections;
+          renderGeoPicked();
+        },
         change: function () {},
         fold: function () {
           // Folding is remembered at once on a saved quiz, unlike edits,
@@ -10231,10 +10419,46 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
 
   function dropPlaces(p, target) {
-    var before = target.placeRef && target.placeRef !== p ? target.placeRef : null;
-    geoPicked = moveIntoSection(geoPicked, [p], target.dataset.secDrop || "", before, geoSecDeck());
+    var sd = geoSecDeck();
+    var moving = geoSel[p.id] ? pageOrder(sd, geoChosen(), geoPicked) : [p];
+    var before = target.placeRef && moving.indexOf(target.placeRef) < 0 ? target.placeRef : null;
+    geoPicked = moveIntoSection(geoPicked, moving, target.dataset.secDrop || "", before, sd);
     renderGeoPicked();
   }
+
+  function geoChosen() { return geoPicked.filter(function (p) { return geoSel[p.id]; }); }
+
+  function drawGeoPickBar() {
+    var n = geoChosen().length;
+    $("geo-pick-bar").hidden = !n || !!SHARED;
+    $("geo-chips").classList.toggle("choosing", !!n);
+    $("geo-pick-count").textContent = places(n) + " chosen";
+    if (!n) {
+      var m = $("geo-pick-bar").querySelector(".pick-menu");
+      if (m) m.remove();
+      delete $("geo-pick-sec").dataset.open;
+    }
+  }
+
+  $("geo-pick-sec").addEventListener("click", function () {
+    var chosen = geoChosen();
+    if (!chosen.length) return;
+    offerSections(this, geoSecDeck(), function (s) {
+      return places(geoPicked.filter(function (p) { return p.sec === s.id; }).length);
+    }, function (sid, name) {
+      var sd = geoSecDeck();
+      var s = sendToSection(sd, sid, name);
+      geoSecs = sd.sections;
+      geoPicked = moveIntoSection(geoPicked, pageOrder(sd, chosen, geoPicked), s ? s.id : "", null, sd);
+      geoSel = {};
+      renderGeoPicked();
+    });
+  });
+
+  $("geo-pick-none").addEventListener("click", function () {
+    geoSel = {};
+    renderGeoPicked();
+  });
 
   $("geo-add-sec").addEventListener("click", function () {
     if (SHARED) return;
@@ -10249,6 +10473,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function resetGeoBuilder() {
     geoPicked = [];
     geoSecs = [];
+    geoSel = {};
     geoEditId = null;
     geoSubView = null;
     $("geo-share").hidden = $("geo-trash").hidden = $("geo-lists").hidden = true;
@@ -10269,6 +10494,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     geoSubView = path && subAt(d, path) ? asPath(path) : null;
     geoPicked = JSON.parse(JSON.stringify(d.places || []));
     geoSecs = JSON.parse(JSON.stringify(d.sections || []));
+    geoSel = {};
     $("geo-name").value = d.title || "";
     $("geo-q").value = "";
     osmHits = null;
