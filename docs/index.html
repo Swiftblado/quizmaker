@@ -132,6 +132,11 @@
   --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.7);
 }
 *{box-sizing:border-box}
+/* The scrollbar's room is kept whether or not the page needs one, so a page
+   that grows past the window by a few pixels does not shift sideways; and
+   nothing may make the page wider than the screen, so it cannot be swiped
+   left and right. */
+html{scrollbar-gutter:stable;overflow-x:clip}
 body{
   background:var(--ground);
   color:var(--ink);
@@ -162,6 +167,16 @@ button{font:inherit;color:inherit}
 .mast h1{font-family:var(--serif);font-size:29px;font-weight:600;letter-spacing:-.015em}
 .mast .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
 .mast .sp{flex:1}
+.link-btn .lb-short{display:none}
+/* On a phone the masthead has to fit: a smaller title, tighter buttons,
+   and onto a second line rather than off the side of the screen. */
+@media (max-width:520px){
+  .mast{gap:5px;flex-wrap:wrap;row-gap:6px;justify-content:flex-end}
+  .mast h1{font-size:23px}
+  .mast .btn-sm{padding-inline:8px}
+  .link-btn .lb-long{display:none}
+  .link-btn .lb-short{display:inline}
+}
 
 .card{background:var(--surface);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:var(--faint)}
@@ -317,6 +332,7 @@ body.sec-dragging,body.sec-dragging *{cursor:grabbing !important;user-select:non
 .sec-label b{color:var(--ink)}
 .sec-intro{text-align:center;padding:44px 20px 40px}
 .sec-intro h2{margin:6px 0 22px;font-size:28px}
+.sec-intro-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 body.is-shared .sec-tools,body.is-shared .sec-grip,body.is-shared #btn-add-sec,body.is-shared #geo-add-sec,
 body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .pick{display:none !important}
 .m-f.m-off{pointer-events:none}
@@ -464,7 +480,7 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
   min-height:clamp(520px,68vh,620px);
 }
 .stage[data-mode="choice"] .verdict{order:4;min-height:46px;margin-top:14px}
-.stage[data-mode="choice"] .stage-foot{order:5;min-height:34px;margin-top:4px}
+.stage[data-mode="choice"] .stage-foot{order:5;min-height:36px;margin-top:4px}
 .stage[data-mode="choice"] .choices{order:6;flex:1 1 auto;margin-top:6px}
 
 .choices{
@@ -523,7 +539,7 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
 .diff{font-family:var(--mono);font-size:15px}
 .diff s{text-decoration:none;color:var(--bad);background:var(--bad-soft);border-radius:2px}
 .diff u{text-decoration:none;color:var(--ok);background:var(--ok-soft);border-radius:2px}
-.stage-foot{margin-top:10px;display:flex;justify-content:center;gap:10px;align-items:center;min-height:30px;flex-wrap:wrap}
+.stage-foot{margin-top:10px;display:flex;justify-content:center;gap:10px;align-items:center;min-height:36px;flex-wrap:wrap}
 .star-btn[aria-pressed="true"]{color:var(--almost);border-color:var(--almost)}
 .note-edit{display:inline-flex;gap:6px;align-items:center}
 .note-edit input{
@@ -1917,7 +1933,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     <div class="card sec-intro" id="sec-intro" hidden>
       <div class="eyebrow">Next sub-section</div>
       <h2 id="sec-intro-name"></h2>
-      <button class="btn btn-primary" id="sec-intro-go" type="button">Continue</button>
+      <div class="sec-intro-acts">
+        <button class="btn" id="sec-intro-back" type="button" hidden></button>
+        <button class="btn btn-primary" id="sec-intro-go" type="button">Continue</button>
+        <button class="btn" id="sec-intro-skip" type="button">Skip this sub-section</button>
+      </div>
     </div>
     <div class="card stage" id="stage">
       <div class="ask" id="ask">Translate to English</div>
@@ -2126,7 +2146,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     <div class="card sec-intro" id="geo-sec-intro" hidden>
       <div class="eyebrow">Next sub-section</div>
       <h2 id="geo-sec-intro-name"></h2>
-      <button class="btn btn-primary" id="geo-sec-intro-go" type="button">Continue</button>
+      <div class="sec-intro-acts">
+        <button class="btn" id="geo-sec-intro-back" type="button" hidden></button>
+        <button class="btn btn-primary" id="geo-sec-intro-go" type="button">Continue</button>
+        <button class="btn" id="geo-sec-intro-skip" type="button">Skip this sub-section</button>
+      </div>
     </div>
     <div class="card geo-stage" id="geo-stage">
       <div class="geo-map" id="geo-map"></div>
@@ -2954,13 +2978,14 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
              title: g.deck.title || "Untitled map quiz", label: g.subName || "",
              deckId: saved ? g.deck.id : null,
              deck: saved ? null : JSON.parse(JSON.stringify(g.deck)),
-             done: Object.keys(g.results).length, total: g.order.length,
+             done: Object.keys(g.results).length + (g.extra || 0), total: g.order.length + (g.extra || 0),
              game: { order: g.order.slice(), i: g.i, tries: g.tries,
                      results: JSON.parse(JSON.stringify(g.results)),
                      right: g.right, wrong: g.wrong, first: g.first, skips: g.skips,
                      shown: !!g.shown, drill: !!g.drill, only: g.only || null,
                      subName: g.subName || null, subPath: g.subPath || null,
                      secOn: !!g.secOn, introduced: g.introduced || {},
+                     forced: g.forced || {}, skipped: g.skipped || {}, extra: g.extra || 0, partial: !!g.partial,
                      spent: now - g.t0, onPlace: now - (g.placeAt || now) } };
   }
 
@@ -3076,6 +3101,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     game.current = null;
     game.over = false;
     game.intro = null;
+    resetStageHold();
     $("sec-intro").hidden = true;
     $("stage").hidden = false;
     show("quiz");
@@ -3216,8 +3242,15 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     acceptedFor(pair).forEach(function (a) { taken[fold(a, opts.accents)] = true; });
     taken[fold(correct, opts.accents)] = true;
 
-    var pool = [];
-    (game.pool || []).forEach(function (other) {
+    // Wrong options come from the word's own sub-section first (words in
+    // none from each other), and only when that runs short from the rest.
+    var mine = secOfItem(deck, pair), mineId = mine ? mine.id : "";
+    var cands = (game.pool || []).slice().sort(function (x, y) {
+      var xs = (secOfItem(deck, x) || {}).id || "", ys = (secOfItem(deck, y) || {}).id || "";
+      return (xs === mineId ? 0 : 1) - (ys === mineId ? 0 : 1);
+    });
+    var pool = [], near = 0;
+    cands.forEach(function (other) {
       if (other === pair) return;
       var text = rawAnswers(other)[0];
       if (!text) return;
@@ -3227,11 +3260,12 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       forms.forEach(function (f) { taken[fold(f, opts.accents)] = true; });
       taken[fold(text, opts.accents)] = true;
       pool.push(readable(text));
+      if (((secOfItem(deck, other) || {}).id || "") === mineId) near++;
     });
 
-    shuffle(pool);
     var want = Math.min(opts.choices, 1 + pool.length);
-    return { correct: correct, options: shuffle([correct].concat(pool.slice(0, want - 1))) };
+    var same = shuffle(pool.slice(0, near)), rest = shuffle(pool.slice(near));
+    return { correct: correct, options: shuffle([correct].concat(same.concat(rest).slice(0, want - 1))) };
   }
 
   function renderChoices(pair) {
@@ -5916,6 +5950,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   // just played, and so Play again replays the same subset.
   function startGame(pairs, subPath) {
     if (deck && brokenPairs(deck).length) { fixBroken(); return; }
+    resetStageHold();
     $("sec-intro").hidden = true;
     $("stage").hidden = false;
     $("sec-label").hidden = true;
@@ -5960,11 +5995,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // Into a section that asks to be introduced: the panel first.
     if (game.secOn && !game.isRetry) {
       var into = secOfItem(deck, game.queue[0]);
-      if (into && into.intro && !(game.introduced || {})[into.id]) { showSecIntro(into); return; }
+      if (into && (into.intro || (game.forced || {})[into.id]) && !(game.introduced || {})[into.id]) { showSecIntro(into); return; }
     }
     game.current = game.queue.shift();
     var inSec = secOfItem(deck, game.current), secLab = $("sec-label");
-    secLab.hidden = !inSec;
+    secLab.hidden = !(game.source || []).some(function (q) { return !!secOfItem(deck, q); });
+    secLab.style.visibility = inSec ? "" : "hidden";
+    if (!inSec) secLab.textContent = "\u00a0";
     if (inSec) {
       secLab.textContent = "in ";
       var secB = document.createElement("b");
@@ -6018,20 +6055,99 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* The panel between sections. The clock is already held -- it stops
      when a word is answered -- and stays held until Continue. */
+  var stageHold = { h: 0, w: 0 };
+  function resetStageHold() {
+    stageHold.h = 0;
+    $("stage").style.minHeight = "";
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var st = $("stage");
+      if (st.hidden || $("scr-quiz").hidden) return;
+      if (window.innerWidth !== stageHold.w) { stageHold.w = window.innerWidth; resetStageHold(); }
+      var h = Math.ceil(st.getBoundingClientRect().height);
+      if (h > stageHold.h) { stageHold.h = h; st.style.minHeight = h + "px"; }
+    }).observe($("stage"));
+  }
+
   function showSecIntro(s) {
     game.intro = s.id;
     game.introAt = Date.now();
     $("sec-label").hidden = true;
     $("stage").hidden = true;
     $("sec-intro-name").textContent = secName(s);
+    drawIntroActs("", roundSecs(), s, game.queue.some(function (p) { return p.sec !== s.id; }));
     $("sec-intro").hidden = false;
     $("sec-intro-go").focus();
   }
+
+  // The sections this round has words in, in page order.
+  function roundSecs() {
+    var src = game.source || [];
+    return sectionsOf(deck).filter(function (s) { return src.some(function (p) { return p.sec === s.id; }); });
+  }
+  // Repeat names the section before this one; there is none before the first.
+  function drawIntroActs(pre, secs, s, more) {
+    var at = secs.indexOf(s), back = $(pre + "sec-intro-back");
+    back.hidden = at <= 0;
+    if (at > 0) {
+      back.textContent = "↺ Repeat “" + secName(secs[at - 1]) + "”";
+      back.title = "Play the sub-section before this one again";
+    }
+    var skip = $(pre + "sec-intro-skip");
+    skip.textContent = more ? "Skip this sub-section" : "Skip and finish";
+    skip.title = more ? "Leave this sub-section out and go to the next one" : "Leave this sub-section out; it is the last, so the round ends";
+  }
+
+  // Left out of the round altogether: not asked and not counted. The next
+  // section's title screen follows, whether or not it has one of its own.
+  function skipSecIntro() {
+    if (!game || !game.intro) return;
+    var sid = game.intro, before = game.queue.length;
+    game.queue = game.queue.filter(function (p) { return p.sec !== sid; });
+    game.total -= before - game.queue.length;
+    game.partial = true;
+    if (!game.forced) game.forced = {};
+    if (!game.introduced) game.introduced = {};
+    delete game.forced[sid];
+    game.introduced[sid] = true;
+    var nx = game.queue.length ? secOfItem(deck, game.queue[0]) : null;
+    if (nx) { game.forced[nx.id] = true; delete game.introduced[nx.id]; }
+    game.intro = null;
+    $("sec-intro").hidden = true;
+    $("stage").hidden = false;
+    nextWord();
+  }
+  // The section before this one, again, as extra questions: its title
+  // screen first, then its words, then this title screen once more.
+  function repeatSecIntro() {
+    if (!game || !game.intro) return;
+    var secs = roundSecs(), cur = secById(deck, game.intro), at = secs.indexOf(cur);
+    if (at <= 0) return;
+    var prev = secs[at - 1];
+    var again = shuffle(game.source.filter(function (p) { return p.sec === prev.id; }));
+    game.queue = again.concat(game.queue);
+    game.total += again.length;
+    game.partial = true;
+    if (!game.forced) game.forced = {};
+    if (!game.introduced) game.introduced = {};
+    game.forced[prev.id] = true;
+    game.forced[cur.id] = true;
+    delete game.introduced[prev.id];
+    delete game.introduced[cur.id];
+    game.intro = null;
+    $("sec-intro").hidden = true;
+    $("stage").hidden = false;
+    nextWord();
+  }
+  $("sec-intro-skip").addEventListener("click", skipSecIntro);
+  $("sec-intro-back").addEventListener("click", repeatSecIntro);
   function endSecIntro() {
     if (!game || !game.intro) return;
     if (Date.now() - (game.introAt || 0) < 500) return;   // a held Enter must not skip it
     if (!game.introduced) game.introduced = {};
     game.introduced[game.intro] = true;
+    if (game.forced) delete game.forced[game.intro];
     game.intro = null;
     $("sec-intro").hidden = true;
     $("stage").hidden = false;
@@ -6342,7 +6458,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var acc = game.asked ? Math.round(game.right / game.asked * 100) : 0;
     var key = deckKey(deck);
     var best = readStore(key, 0);
-    if (game.score > best) { best = game.score; writeStore(key, best); }
+    if (game.score > best && !game.partial) { best = game.score; writeStore(key, best); }
 
     var elapsed = game.elapsed;
     var avg = game.times.length
@@ -10805,6 +10921,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       geoGame.groupOf = {};
       inPlay.forEach(function (p) { geoGame.groupOf[p.id] = secIndex(d, p); });
       geoGame.secOn = opts.secShuffle === false && sectionsOf(d).length > 0;
+      geoGame.anySec = Object.keys(geoGame.groupOf).some(function (id) { return geoGame.groupOf[id] > 0; });
       geoGame.introduced = {};
       if (geoGame.secOn) geoGame.order = sectionOrder(d, asked, true).map(function (p) { return p.id; });
       $("geo-sec-intro").hidden = true;
@@ -10813,8 +10930,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         var was = resume.game, now = clockNow();
         if (was.secOn != null) geoGame.secOn = !!was.secOn;
         geoGame.introduced = was.introduced || {};
+        geoGame.forced = was.forced || {};
+        geoGame.skipped = was.skipped || {};
+        geoGame.partial = !!was.partial;
         geoGame.order = (was.order || []).filter(function (id) { return names[id]; });
-        ["i", "tries", "right", "wrong", "first", "skips"].forEach(function (k) { geoGame[k] = was[k] || 0; });
+        ["i", "tries", "right", "wrong", "first", "skips", "extra"].forEach(function (k) { geoGame[k] = was[k] || 0; });
         geoGame.i = Math.min(geoGame.i, geoGame.order.length);
         geoGame.results = was.results || {};
         geoGame.shown = !!was.shown;
@@ -10869,7 +10989,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // shown is not skippable: it is waiting to be clicked.
     $("geo-skip").disabled = g.over || g.shown || !!g.pausedAt || !geoSkippable(g);
     var gs = $("geo-sec-label"), cur = !g.over && g.i < g.order.length ? secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec) : null;
-    gs.hidden = !cur || !!g.pausedAt;
+    gs.hidden = !g.anySec || g.over || !!g.pausedAt;
+    gs.style.visibility = cur ? "" : "hidden";
+    if (!cur) gs.textContent = "\u00a0";
     if (cur) {
       gs.textContent = "in ";
       var gb = document.createElement("b");
@@ -10877,8 +10999,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       gs.appendChild(gb);
       gs.appendChild(document.createTextNode(" section"));
     }
-    $("geo-progress").textContent = Math.min(g.i + 1, n) + " / " + n;
-    $("geo-track").style.width = (g.i / n * 100) + "%";
+    var x = g.extra || 0;
+    $("geo-progress").textContent = Math.min(g.i + 1 + x, n + x) + " / " + (n + x);
+    $("geo-track").style.width = ((g.i + x) / (n + x) * 100) + "%";
     $("geo-score").textContent = geoScore() + "%";
 
     // The clock on this place, when there is one.
@@ -11041,7 +11164,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (g.secOn && !g.over && g.i < g.order.length) {
       var cur = g.groupOf[g.order[g.i]];
       Object.keys(g.groupOf).forEach(function (id) {
-        if (!g.results[id] && g.groupOf[id] > cur) off.push(id);
+        if (!g.results[id] && (g.groupOf[id] > cur || (g.skipped || {})[id])) off.push(id);
       });
     }
     geoMap.off(off);
@@ -11051,8 +11174,87 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function geoSecIntroFor(g) {
     if (!g.secOn || g.over || g.i >= g.order.length) return null;
     var s = secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec);
-    return s && s.intro && !g.introduced[s.id] ? s : null;
+    return s && (s.intro || (g.forced || {})[s.id]) && !g.introduced[s.id] ? s : null;
   }
+  function geoAskedIn(g, sid) {
+    return ((g.deck && g.deck.places) || []).filter(function (p) {
+      return g.names[p.id] && !p.decoy && p.sec === sid;
+    }).map(function (p) { return p.id; });
+  }
+  function geoRoundSecs(g) {
+    return sectionsOf(g.deck).filter(function (s) { return geoAskedIn(g, s.id).length > 0; });
+  }
+  // Off the title screen, by whichever button: the clocks move on as if
+  // the panel had never been up.
+  function leaveGeoIntro() {
+    var g = geoGame, gap = clockNow() - g.pausedAt, id = g.intro;
+    g.t0 += gap;
+    g.placeAt = (g.placeAt || g.t0) + gap;
+    g.pausedAt = 0;
+    g.intro = null;
+    $("geo-sec-intro").hidden = true;
+    $("geo-stage").hidden = false;
+    return id;
+  }
+  function skipGeoSection() {
+    var g = geoGame;
+    if (!g || !g.intro) return;
+    var sid = leaveGeoIntro();
+    if (!g.forced) g.forced = {};
+    if (!g.skipped) g.skipped = {};
+    delete g.forced[sid];
+    g.introduced[sid] = true;
+    var keep = g.order.slice(0, g.i);
+    g.order.slice(g.i).forEach(function (id) {
+      if ((byPlaceId(g, id) || {}).sec === sid) g.skipped[id] = true;
+      else keep.push(id);
+    });
+    g.order = keep;
+    g.partial = true;
+    g.tries = 0;
+    g.shown = false;
+    if (g.i >= g.order.length) { askPlace(); finishGeo(); return; }
+    var nx = secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec);
+    if (nx) { g.forced[nx.id] = true; delete g.introduced[nx.id]; }
+    askPlace();
+    geoHud();
+    saveAsYouGo();
+  }
+  function repeatGeoSection() {
+    var g = geoGame;
+    if (!g || !g.intro) return;
+    var secs = geoRoundSecs(g), cur = secById(g.deck, g.intro), at = secs.indexOf(cur);
+    if (at <= 0) return;
+    var prev = secs[at - 1];
+    leaveGeoIntro();
+    var ids = geoAskedIn(g, prev.id), set = {};
+    ids.forEach(function (id) { set[id] = true; });
+    var before = g.order.slice(0, g.i).filter(function (id) { return !set[id]; });
+    var after = g.order.slice(g.i).filter(function (id) { return !set[id]; });
+    // Asked before, they count again: the total grows by them.
+    g.extra = (g.extra || 0) + (g.i - before.length);
+    g.order = before.concat(shuffle(ids.slice()), after);
+    g.i = before.length;
+    ids.forEach(function (id) {
+      if (g.results[id] === "is-ok") g.first--;
+      delete g.results[id];
+      if (geoMap) geoMap.mark(id, null);
+      if (g.skipped) delete g.skipped[id];
+    });
+    if (!g.forced) g.forced = {};
+    g.forced[prev.id] = true;
+    g.forced[cur.id] = true;
+    delete g.introduced[prev.id];
+    delete g.introduced[cur.id];
+    g.partial = true;
+    g.tries = 0;
+    g.shown = false;
+    askPlace();
+    geoHud();
+    saveAsYouGo();
+  }
+  $("geo-sec-intro-skip").addEventListener("click", skipGeoSection);
+  $("geo-sec-intro-back").addEventListener("click", repeatGeoSection);
   function showGeoIntro(s) {
     var g = geoGame;
     g.pausedAt = clockNow();
@@ -11060,6 +11262,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     g.introAt = Date.now();
     $("geo-stage").hidden = true;
     $("geo-sec-intro-name").textContent = secName(s);
+    drawIntroActs("geo-", geoRoundSecs(g), s, g.order.slice(g.i).some(function (id) { return (byPlaceId(g, id) || {}).sec !== s.id; }));
     $("geo-sec-intro").hidden = false;
     $("geo-sec-intro-go").focus();
     geoHud();
@@ -11068,14 +11271,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var g = geoGame;
     if (!g || !g.intro) return;
     if (Date.now() - (g.introAt || 0) < 500) return;
-    var gap = clockNow() - g.pausedAt;
-    g.t0 += gap;
-    g.placeAt = (g.placeAt || g.t0) + gap;
-    g.pausedAt = 0;
-    g.introduced[g.intro] = true;
-    g.intro = null;
-    $("geo-sec-intro").hidden = true;
-    $("geo-stage").hidden = false;
+    var id = leaveGeoIntro();
+    g.introduced[id] = true;
+    if (g.forced) delete g.forced[id];
     askPlace();
     geoHud();
     saveAsYouGo();
@@ -11168,7 +11366,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var best = readStore(geoBestKey(g.deck), 0);
     // Only a whole round counts towards the best: a drill of three misses
     // scoring 100% says nothing about the quiz.
-    if (!g.drill && answered === n && score > best) { best = score; writeStore(geoBestKey(g.deck), best); }
+    if (!g.drill && !g.partial && answered === n && score > best) { best = score; writeStore(geoBestKey(g.deck), best); }
 
     $("geo-ask").hidden = true;
     $("geo-skip").hidden = true;
@@ -12164,7 +12362,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     b.classList.toggle("on", !!link && !syncState.err);
     b.classList.toggle("busy", !!link && syncState.busy);
     b.classList.toggle("err", !!link && !!syncState.err);
-    b.textContent = link ? "Linked" : "Link devices";
+    if (link) b.textContent = "Linked";
+    else b.innerHTML = '<span class="lb-long">Link devices</span><span class="lb-short">Link</span>';
     b.title = link ? (syncState.err || "This device is linked. Click for the link code or to unlink.") : "Have your quizzes on all your devices";
   }
 
@@ -12852,7 +13051,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
 })();
 </script>
-<p class="build-stamp">build 2456083b</p>
+<p class="build-stamp">build 3f4b3547</p>
 
 <div class="update-nudge" id="update-nudge" role="status" hidden>
   <span>A new version is ready.</span>
