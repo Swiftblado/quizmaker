@@ -330,9 +330,12 @@ body.sec-dragging,body.sec-dragging *{cursor:grabbing !important;user-select:non
 /* The section a round is in, at the top of the round. */
 .sec-label{text-align:center;font-size:12.5px;color:var(--muted);margin:0 0 8px}
 .sec-label b{color:var(--ink)}
-.sec-intro{text-align:center;padding:44px 20px 40px}
+.sec-intro{text-align:center;padding:44px 20px 40px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
 .sec-intro h2{margin:6px 0 22px;font-size:28px}
-.sec-intro-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.sec-intro-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:relative}
+.repeat-menu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;
+  display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--surface);
+  border:1px solid var(--rule);box-shadow:var(--shadow);min-width:240px}
 body.is-shared .sec-tools,body.is-shared .sec-grip,body.is-shared #btn-add-sec,body.is-shared #geo-add-sec,
 body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .pick{display:none !important}
 .m-f.m-off{pointer-events:none}
@@ -430,9 +433,11 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
 /* Held: both clocks stop while a verdict is up, and say so rather than
    sitting there looking like they might still be running. */
 .clock.held,.total-clock.held{opacity:.5}
-.clock.held::after{content:" hold";font-size:10px;font-weight:600;letter-spacing:.06em}
-.score{font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.streak{font-size:12.5px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+/* Always there and only shown when held, so the clock is one width. */
+.clock::after{content:" hold";font-size:10px;font-weight:600;letter-spacing:.06em;visibility:hidden}
+.clock.held::after{visibility:visible}
+.score{font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.streak{font-size:12.5px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums;min-width:6.5em;text-align:right}
 .streak.hot{color:var(--almost)}
 .track{height:3px;background:var(--rule);border-radius:2px;overflow:hidden;margin-bottom:22px}
 .track span{display:block;height:100%;background:var(--accent);width:0;transition:width .3s ease}
@@ -479,7 +484,7 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
   display:flex;flex-direction:column;
   min-height:clamp(520px,68vh,620px);
 }
-.stage[data-mode="choice"] .verdict{order:4;min-height:46px;margin-top:14px}
+.stage[data-mode="choice"] .verdict{order:4;min-height:52px;margin-top:14px}
 .stage[data-mode="choice"] .stage-foot{order:5;min-height:36px;margin-top:4px}
 .stage[data-mode="choice"] .choices{order:6;flex:1 1 auto;margin-top:6px}
 
@@ -513,7 +518,8 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
 .choice[data-hue="5"]{background:#6C3BC4;color:#FFFFFF}
 .choice[data-state="dim"]{opacity:.28}
 .choice[data-state="wrong"]{filter:saturate(.5) brightness(.85)}
-.choice-mark{font-size:18px;font-weight:700;flex:none;line-height:1}
+/* Beside the text, not in line with it, so the text does not move. */
+.choice-mark{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:18px;font-weight:700;line-height:1}
 .seg button:disabled{opacity:.35;cursor:not-allowed}
 
 /* Characters your keyboard probably cannot reach, drawn from the list you
@@ -1099,6 +1105,9 @@ body.is-shared #link-btn{display:none !important}
 .share-steps li{margin:4px 0}
 
 .shared-foot{margin:28px 0 8px;text-align:center}
+.shared-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.shared-ask{margin:14px auto 0;max-width:420px;padding:14px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
+.shared-ask-q{font-size:13.5px;color:var(--muted);margin-bottom:10px}
 /* A shared quiz is a page of its own: nothing of the shelf, nothing to
    edit, and no way back into the site but the one button below it. */
 body.is-shared .tabs,
@@ -1891,13 +1900,6 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         </div>
         <button class="switch" id="sw-typo" role="switch" aria-checked="true" aria-label="Forgive one typo"></button>
       </div>
-      <div class="opt">
-        <div>
-          <div class="opt-label">Retry incorrect words</div>
-          <div class="opt-desc">Words you got wrong come round once more before the round ends.</div>
-        </div>
-        <button class="switch" id="sw-retry" role="switch" aria-checked="true" aria-label="Retry missed words"></button>
-      </div>
       <div class="opt" id="opt-secshuffle" hidden>
         <div>
           <div class="opt-label">Shuffle sections</div>
@@ -2013,6 +2015,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
     <div class="row" style="margin-top:18px">
       <button class="btn btn-primary" id="btn-again" type="button" style="flex:1;min-width:150px">Play again</button>
+      <button class="btn" id="btn-retry" type="button" hidden title="Ask the ones you got wrong again, in this round: each new answer replaces the wrong one">Repeat wrong answers</button>
       <button class="btn" id="btn-drill" type="button" hidden>Drill the misses</button>
       <button class="btn" id="btn-newdeck" type="button">New sheet</button>
     </div>
@@ -2186,6 +2189,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
     <div class="row" style="margin-top:16px">
       <button class="btn btn-primary" id="geo-again" type="button" style="flex:1;min-width:150px" hidden>Play again</button>
+      <button class="btn" id="geo-retry" type="button" hidden title="Ask the ones you missed or found late again, in this round: each new answer replaces the old one">Repeat wrong answers</button>
       <button class="btn" id="geo-drill" type="button" hidden>Drill the misses</button>
       <button class="btn" id="geo-edit" type="button" hidden>Edit places</button>
       <button class="btn btn-ghost btn-sm" id="geo-quit" type="button" style="margin:0 auto">End round</button>
@@ -2204,7 +2208,17 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   <!-- A shared page is a dead end on purpose: this is the one way out. -->
   <div class="shared-foot" id="shared-foot" hidden>
-    <button class="btn btn-sm" id="shared-leave" type="button">Go to the original website?</button>
+    <div class="shared-acts">
+      <button class="btn btn-sm" id="shared-copy" type="button" hidden>Copy to my quizzes</button>
+      <button class="btn btn-sm" id="shared-leave" type="button">Go to the original website?</button>
+    </div>
+    <div class="shared-ask" id="shared-ask" hidden>
+      <div class="shared-ask-q" id="shared-ask-q"></div>
+      <div class="shared-acts">
+        <button class="btn btn-sm btn-primary" id="shared-ask-copy" type="button">Copy it and go</button>
+        <button class="btn btn-sm" id="shared-ask-go" type="button">Just go</button>
+      </div>
+    </div>
   </div>
 
   <p class="foot">Answers are checked against your sheet, not a dictionary &mdash; edit any pair before you play.</p>
@@ -2310,7 +2324,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- state ---------------- */
   var deck = null;
-  var opts = { dir: "ab", accents: false, typo: true, retry: true, limit: 0, secShuffle: true,
+  var opts = { dir: "ab", accents: false, typo: true, limit: 0, secShuffle: true,
                mode: "type", choices: 4,
                geoLimit: 0, geoPlace: 0, geoTries: 3, geoMode: "click" };
   var game = null;
@@ -2986,6 +3000,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
                      subName: g.subName || null, subPath: g.subPath || null,
                      secOn: !!g.secOn, introduced: g.introduced || {},
                      forced: g.forced || {}, skipped: g.skipped || {}, extra: g.extra || 0, partial: !!g.partial,
+                     per: g.per || {}, redo: g.redo || {}, stopAt: g.stopAt != null ? g.stopAt : null,
+                     isRetry: !!g.isRetry, noLimit: !!g.noLimit,
                      spent: now - g.t0, onPlace: now - (g.placeAt || now) } };
   }
 
@@ -5532,7 +5548,6 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
   bindSwitch("sw-accents", "accents");
   bindSwitch("sw-typo", "typo");
-  bindSwitch("sw-retry", "retry");
   function drawSecShuffle() {
     ["sw-secshuffle", "geo-sw-secshuffle"].forEach(function (id) {
       $(id).setAttribute("aria-checked", String(opts.secShuffle !== false));
@@ -5565,6 +5580,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     return s ? sectionsOf(d).indexOf(s) + 1 : 0;
   }
   function secName(s) { return (s.name || "").trim() || "Untitled"; }
+  // The title screen is on unless it has been switched off.
+  function secIntroOn(s) { return !!s && s.intro !== false; }
   function addSection(d) {
     d.sections = sectionsOf(d).slice();
     var s = { id: "x" + uid(), name: "Sub-section " + (d.sections.length + 1) };
@@ -5594,7 +5611,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (!sectionsOf(d).length) return undefined;
     return sectionsOf(d).map(function (s) {
       var o = { id: s.id, name: s.name || "" };
-      if (s.intro) o.intro = true;
+      // Copied as stored: on by default since 2026-12, so only a
+      // section switched one way or the other carries the field.
+      if (s.intro === true || s.intro === false) o.intro = s.intro;
       return o;
     });
   }
@@ -5668,14 +5687,14 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     intro.className = "sec-intro-btn";
     intro.textContent = "Intro panel";
     function drawIntro() {
-      intro.setAttribute("aria-pressed", String(!!s.intro));
-      intro.title = s.intro
+      intro.setAttribute("aria-pressed", String(secIntroOn(s)));
+      intro.title = secIntroOn(s)
         ? "A panel announces this sub-section when a round reaches it (with Shuffle sections off). Click to turn it off."
         : "Announce this sub-section with a panel when a round reaches it (with Shuffle sections off)";
     }
     drawIntro();
     intro.addEventListener("click", function () {
-      if (s.intro) delete s.intro; else s.intro = true;
+      s.intro = !secIntroOn(s);
       drawIntro();
       h.change();
     });
@@ -5845,7 +5864,6 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function applyOpts() {
     $("sw-accents").setAttribute("aria-checked", String(opts.accents));
     $("sw-typo").setAttribute("aria-checked", String(opts.typo));
-    $("sw-retry").setAttribute("aria-checked", String(opts.retry));
     drawSecShuffle();
     Array.prototype.forEach.call($("dir-seg").children, function (c) {
       c.setAttribute("aria-pressed", String(c.getAttribute("data-dir") === opts.dir));
@@ -5995,7 +6013,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // Into a section that asks to be introduced: the panel first.
     if (game.secOn && !game.isRetry) {
       var into = secOfItem(deck, game.queue[0]);
-      if (into && (into.intro || (game.forced || {})[into.id]) && !(game.introduced || {})[into.id]) { showSecIntro(into); return; }
+      if (into && (secIntroOn(into) || (game.forced || {})[into.id]) && !(game.introduced || {})[into.id]) { showSecIntro(into); return; }
     }
     game.current = game.queue.shift();
     var inSec = secOfItem(deck, game.current), secLab = $("sec-label");
@@ -6040,17 +6058,29 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       $("choices").hidden = true;
       $("choices").textContent = "";
       renderChars();
-      input.focus();
+      input.focus({ preventScroll: true });
     }
 
-    $("hud-left").textContent = "Word " + (game.done + 1) + " of " + game.total;
+    drawHud();
+    startClock();
+  }
+
+  // The bar above the word: where the round is, its score and streak.
+  function drawHud() {
+    var total = Math.max(game.total, 1);
+    $("hud-left").textContent = "Word " + Math.min(game.done + 1, game.total) + " of " + game.total;
     $("hud-score").textContent = game.score;
-    $("track-fill").style.width = (game.done / game.total * 100) + "%";
+    $("track-fill").style.width = Math.min(game.done / total * 100, 100) + "%";
     var st = $("hud-streak");
     if (game.streak >= 2) { st.textContent = game.streak + " in a row"; st.classList.add("hot"); }
     else { st.innerHTML = "&nbsp;"; st.classList.remove("hot"); }
-
-    startClock();
+    if (!game.live) $("total-clock").textContent = clockText(game.elapsed);
+  }
+  // Both clocks at rest, before a word is on screen.
+  function restClocks() {
+    var c = $("clock");
+    c.classList.remove("warn", "urgent");
+    c.textContent = clockText(opts.limit ? opts.limit * 1000 : 0);
   }
 
   /* The panel between sections. The clock is already held -- it stops
@@ -6065,7 +6095,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       var st = $("stage");
       if (st.hidden || $("scr-quiz").hidden) return;
       if (window.innerWidth !== stageHold.w) { stageHold.w = window.innerWidth; resetStageHold(); }
-      var h = Math.ceil(st.getBoundingClientRect().height);
+      var h = st.offsetHeight;
       if (h > stageHold.h) { stageHold.h = h; st.style.minHeight = h + "px"; }
     }).observe($("stage"));
   }
@@ -6073,12 +6103,17 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function showSecIntro(s) {
     game.intro = s.id;
     game.introAt = Date.now();
-    $("sec-label").hidden = true;
+    drawHud();
+    restClocks();
+    var lab = $("sec-label");
+    lab.hidden = false;
+    lab.style.visibility = "hidden";
+    $("sec-intro").style.minHeight = $("stage").offsetHeight ? $("stage").offsetHeight + "px" : "";
     $("stage").hidden = true;
     $("sec-intro-name").textContent = secName(s);
     drawIntroActs("", roundSecs(), s, game.queue.some(function (p) { return p.sec !== s.id; }));
     $("sec-intro").hidden = false;
-    $("sec-intro-go").focus();
+    $("sec-intro-go").focus({ preventScroll: true });
   }
 
   // The sections this round has words in, in page order.
@@ -6089,24 +6124,75 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   // Repeat names the section before this one; there is none before the first.
   function drawIntroActs(pre, secs, s, more) {
     var at = secs.indexOf(s), back = $(pre + "sec-intro-back");
+    closeRepeatMenu();
     back.hidden = at <= 0;
     if (at > 0) {
-      back.textContent = "↺ Repeat “" + secName(secs[at - 1]) + "”";
-      back.title = "Play the sub-section before this one again";
+      back.textContent = "↺ Repeat “" + secName(secs[at - 1]) + "” ▾";
+      back.title = "Do the sub-section before this one again — all of it, or only its mistakes. The new answers replace the old ones.";
     }
     var skip = $(pre + "sec-intro-skip");
     skip.textContent = more ? "Skip this sub-section" : "Skip and finish";
     skip.title = more ? "Leave this sub-section out and go to the next one" : "Leave this sub-section out; it is the last, so the round ends";
   }
 
+  /* Repeat's two choices, under its button. Picking one is not yet the
+     redo: that section's title screen comes first, and only Continue
+     there takes the earlier answers back. */
+  function closeRepeatMenu() {
+    var m = document.querySelector(".repeat-menu");
+    if (m) m.remove();
+  }
+  function openRepeatMenu(btn, name, unit, all, misses, onPick) {
+    if (document.querySelector(".repeat-menu")) { closeRepeatMenu(); return; }
+    var menu = document.createElement("div");
+    menu.className = "repeat-menu";
+    function item(text, title, n, mode) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm";
+      b.textContent = text;
+      b.title = title;
+      b.disabled = !n;
+      b.addEventListener("click", function () { closeRepeatMenu(); onPick(mode); });
+      menu.appendChild(b);
+      return b;
+    }
+    var first = item("All of “" + name + "” · " + unit(all), "Every one again", all, "all");
+    item(misses ? "Only its mistakes · " + unit(misses) : "No mistakes to redo",
+         "Only the ones answered wrong or nearly right", misses, "miss");
+    btn.parentNode.appendChild(menu);
+    menu.style.left = (btn.offsetLeft + btn.offsetWidth / 2) + "px";
+    first.focus({ preventScroll: true });
+    setTimeout(function () {
+      document.addEventListener("click", function away(e) {
+        if (!menu.isConnected) { document.removeEventListener("click", away, true); return; }
+        if (menu.contains(e.target) || e.target === btn) return;
+        document.removeEventListener("click", away, true);
+        closeRepeatMenu();
+      }, true);
+    }, 0);
+  }
+  function placesText(n) { return n + (n === 1 ? " place" : " places"); }
+
   // Left out of the round altogether: not asked and not counted. The next
   // section's title screen follows, whether or not it has one of its own.
+  // A section waiting to be redone is only let off the redo: what it
+  // scored the first time stands.
   function skipSecIntro() {
     if (!game || !game.intro) return;
+    closeRepeatMenu();
     var sid = game.intro, before = game.queue.length;
-    game.queue = game.queue.filter(function (p) { return p.sec !== sid; });
-    game.total -= before - game.queue.length;
-    game.partial = true;
+    var redo = game.redo && game.redo[sid];
+    if (redo) {
+      var rk = {};
+      redo.forEach(function (k) { rk[k] = true; });
+      delete game.redo[sid];
+      game.queue = game.queue.filter(function (p) { return !(p.sec === sid && rk[pairKey(p)]); });
+    } else {
+      game.queue = game.queue.filter(function (p) { return p.sec !== sid; });
+      game.total -= before - game.queue.length;
+      game.partial = true;
+    }
     if (!game.forced) game.forced = {};
     if (!game.introduced) game.introduced = {};
     delete game.forced[sid];
@@ -6118,17 +6204,20 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     $("stage").hidden = false;
     nextWord();
   }
-  // The section before this one, again, as extra questions: its title
-  // screen first, then its words, then this title screen once more.
-  function repeatSecIntro() {
+  // The section before this one, again -- all of it or its mistakes: its
+  // title screen first, then its words, then this title screen once more.
+  function repeatSecIntro(mode) {
     if (!game || !game.intro) return;
     var secs = roundSecs(), cur = secById(deck, game.intro), at = secs.indexOf(cur);
     if (at <= 0) return;
     var prev = secs[at - 1];
-    var again = shuffle(game.source.filter(function (p) { return p.sec === prev.id; }));
-    game.queue = again.concat(game.queue);
-    game.total += again.length;
-    game.partial = true;
+    var again = shuffle(redoPairs(prev.id, mode === "miss"));
+    if (!again.length) return;
+    var ak = {};
+    again.forEach(function (p) { ak[pairKey(p)] = true; });
+    game.queue = again.concat(game.queue.filter(function (p) { return !(p.sec === prev.id && ak[pairKey(p)]); }));
+    if (!game.redo) game.redo = {};
+    game.redo[prev.id] = Object.keys(ak);
     if (!game.forced) game.forced = {};
     if (!game.introduced) game.introduced = {};
     game.forced[prev.id] = true;
@@ -6141,10 +6230,28 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     nextWord();
   }
   $("sec-intro-skip").addEventListener("click", skipSecIntro);
-  $("sec-intro-back").addEventListener("click", repeatSecIntro);
+  $("sec-intro-back").addEventListener("click", function () {
+    if (!game || !game.intro) return;
+    var secs = roundSecs(), at = secs.indexOf(secById(deck, game.intro));
+    if (at <= 0) return;
+    var prev = secs[at - 1];
+    openRepeatMenu(this, secName(prev), words, redoPairs(prev.id, false).length,
+                   redoPairs(prev.id, true).length, repeatSecIntro);
+  });
   function endSecIntro() {
     if (!game || !game.intro) return;
     if (Date.now() - (game.introAt || 0) < 500) return;   // a held Enter must not skip it
+    closeRepeatMenu();
+    // Continue on a section being redone: now its earlier answers go.
+    var redo = game.redo && game.redo[game.intro];
+    if (redo) {
+      delete game.redo[game.intro];
+      var had = {};
+      game.log.forEach(function (e) { if (e.key) had[e.key] = true; });
+      // Never answered (its section was skipped): one more to ask.
+      game.total += redo.filter(function (k) { return !had[k]; }).length;
+      voidAnswers(redo);
+    }
     if (!game.introduced) game.introduced = {};
     game.introduced[game.intro] = true;
     if (game.forced) delete game.forced[game.intro];
@@ -6253,6 +6360,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     }
 
     game.log.push({
+      key: pairKey(p),
+      sec: p.sec || null,
+      gain: res.verdict === "ok" ? gain : 0,
       n: game.asked,
       prompt: readable(opts.dir === "ab" ? p.a : p.b),
       typed: typed,
@@ -6378,7 +6488,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     game.holdTimer = setTimeout(function () {
       if (!game || !game.locked) return;
       next.disabled = false;
-      if (!game.subPanelOpen) next.focus();
+      if (!game.subPanelOpen) next.focus({ preventScroll: true });
     }, VERDICT_HOLD);
   }
 
@@ -6395,6 +6505,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   document.addEventListener("keydown", function (e) {
     if ($("scr-quiz").hidden) return;
     if (game && game.intro) {
+      if (document.querySelector(".repeat-menu")) {
+        if (e.key === "Escape") { e.preventDefault(); closeRepeatMenu(); $("sec-intro-back").focus({ preventScroll: true }); }
+        return;
+      }
       if (e.key === "Enter") { e.preventDefault(); endSecIntro(); }
       return;
     }
@@ -6405,7 +6519,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       e.preventDefault();
       closeSubPanel();
       var back = $("stage-foot").querySelector("button");
-      if (back && !back.disabled) back.focus();
+      if (back && !back.disabled) back.focus({ preventScroll: true });
       return;
     }
 
@@ -6423,32 +6537,66 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     advance();
   });
 
-  // Will another word be asked after this verdict? True while the queue
-  // still holds words, and also when the retry round is still to come.
-  // finish() below must stay in step with this.
-  function moreWordsComing() {
-    if (game.queue.length) return true;
-    if (!opts.retry || game.isRetry) return false;
-    return game.review.some(function (m) { return !m.near; });
+  // Will another word be asked after this verdict?
+  function moreWordsComing() { return game.queue.length > 0; }
+
+  /* A word asked again replaces its earlier answer rather than adding to
+     it: its points, its right answer and its miss are taken back, and it
+     leaves the log. The streaks are history and stay as they were. */
+  function voidAnswers(keys) {
+    var set = {}, n = 0;
+    keys.forEach(function (k) { set[k] = true; });
+    var keep = game.log.filter(function (e) {
+      if (!e.key || !set[e.key]) return true;
+      game.score -= e.gain || 0;
+      if (e.verdict === "ok") game.right--;
+      n++;
+      return false;
+    });
+    keep.forEach(function (e, i) { e.n = i + 1; });
+    game.log = keep;
+    game.asked = keep.length;
+    game.done = Math.max(0, game.done - n);
+    game.times = keep.map(function (e) { return e.ms; });
+    game.review = game.review.filter(function (m) { return !set[pairKey(m.pair)]; });
+    return n;
   }
+  // The words of a section, or only those answered wrong or nearly.
+  function redoPairs(sid, onlyMisses) {
+    var bad = {};
+    game.log.forEach(function (e) { if (e.key && e.sec === sid && e.verdict !== "ok") bad[e.key] = true; });
+    return (game.source || []).filter(function (p) {
+      return p.sec === sid && (!onlyMisses || bad[pairKey(p)]);
+    });
+  }
+
+  // From the results: the words got wrong come round again, in this same
+  // round, and their new answers replace the wrong ones.
+  function retryWrong() {
+    if (!game || !game.over) return;
+    var seen = {}, again = [];
+    game.review.forEach(function (m) {
+      var k = pairKey(m.pair);
+      if (!seen[k]) { seen[k] = true; again.push(m.pair); }
+    });
+    if (!again.length) return;
+    voidAnswers(Object.keys(seen));
+    game.queue = shuffle(again);
+    game.isRetry = true;
+    game.over = false;
+    game.intro = null;
+    resetStageHold();
+    $("sec-intro").hidden = true;
+    $("stage").hidden = false;
+    window.scrollTo(0, 0);
+    show("quiz");
+    nextWord();
+  }
+  $("btn-retry").addEventListener("click", retryWrong);
 
   function finish() {
     holdClock(false);   // bank an abandoned word, but not as a per-word time
-    // Incorrect words come round again, once, before the round ends.
-    // A near miss does not: you were shown the answer, and asking the same
-    // word again moments later tests the screen, not your memory.
-    if (opts.retry && !game.isRetry) {
-      var again = game.review
-        .filter(function (m) { return !m.near; })
-        .map(function (m) { return m.pair; });
-      if (again.length) {
-        game.isRetry = true;
-        game.queue = again;
-        game.total = game.done + again.length;
-        nextWord();
-        return;
-      }
-    }
+    game.intro = null;
 
     // Every word missed at any point in the round, listed once.
     var byWord = {};
@@ -6494,6 +6642,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         ul.appendChild(li);
       });
       $("btn-drill").hidden = false;
+      $("btn-retry").hidden = false;
       $("btn-drill").onclick = function () {
         startGame(finalMissed.map(function (m) { return m.pair; }), game.subPath);
       };
@@ -6527,6 +6676,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       box.hidden = true;
       $("miss-keep").hidden = true;
       $("btn-drill").hidden = true;
+      $("btn-retry").hidden = true;
     }
 
     game.over = true;
@@ -7118,7 +7268,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       }
       // Focus goes back to the round, so Enter carries on working.
       var next = $("stage-foot").querySelector("button");
-      if (next && !next.disabled) next.focus();
+      if (next && !next.disabled) next.focus({ preventScroll: true });
     });
 
     draw();
@@ -10748,6 +10898,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (geoEditId && deckById(geoEditId)) {
       updateDeck(geoEditId, function (x) { x.title = title; x.places = picked; x.sections = secs; });
       d = deckById(geoEditId);
+    } else if (SHARED) {
+      d = { id: uid(), kind: "geo", title: title, places: picked, sections: secs };
     } else {
       d = { id: uid(), kind: "geo", title: title, places: picked, sections: secs };
       var list = savedDecks();
@@ -10933,6 +11085,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         geoGame.forced = was.forced || {};
         geoGame.skipped = was.skipped || {};
         geoGame.partial = !!was.partial;
+        geoGame.per = was.per || {};
+        geoGame.redo = was.redo || {};
+        if (was.stopAt != null) geoGame.stopAt = was.stopAt;
+        geoGame.isRetry = !!was.isRetry;
+        geoGame.noLimit = !!was.noLimit;
         geoGame.order = (was.order || []).filter(function (id) { return names[id]; });
         ["i", "tries", "right", "wrong", "first", "skips", "extra"].forEach(function (k) { geoGame[k] = was[k] || 0; });
         geoGame.i = Math.min(geoGame.i, geoGame.order.length);
@@ -10946,7 +11103,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         });
       }
       $("geo-done").hidden = true;
-      $("geo-again").hidden = $("geo-drill").hidden = $("geo-edit").hidden = true;
+      $("geo-again").hidden = $("geo-drill").hidden = $("geo-retry").hidden = $("geo-edit").hidden = true;
       $("geo-quit").hidden = false;
       $("geo-ask").hidden = false;
       $("geo-skip").hidden = false;
@@ -10960,12 +11117,31 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       geoTicker = setInterval(geoHud, 250);
       applyGeoLimit();
       geoHud();
-      if (resume && geoGame.i >= geoGame.order.length) finishGeo();
+      if (resume && geoGame.i >= geoEnd(geoGame)) finishGeo();
     }, function () {
       setTab("geo");
       geoLoadFailed();
     });
   }
+
+  // Per place: wrong guesses made while it was asked, and whether it was found.
+  function geoPer(g, id) {
+    if (!g.per) g.per = {};
+    return g.per[id] || (g.per[id] = { wrong: 0, right: 0 });
+  }
+  // A place asked again: what it scored before is taken off the board.
+  function voidPlace(g, id) {
+    var p = (g.per || {})[id];
+    if (p) { g.wrong -= p.wrong; g.right -= p.right; delete g.per[id]; }
+    if (g.results[id] === "is-ok") g.first--;
+    delete g.results[id];
+    if (geoMap) geoMap.mark(id, null);
+  }
+  function geoMissedIn(g, ids) {
+    return ids.filter(function (id) { return g.results[id] === "is-failed" || g.results[id] === "is-late"; });
+  }
+  // Where the round stops: the end of the order, or of a retry's places.
+  function geoEnd(g) { return g.stopAt != null ? Math.min(g.stopAt, g.order.length) : g.order.length; }
 
   function geoScore() {
     var g = geoGame, clicks = g.right + g.wrong;
@@ -10989,8 +11165,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // shown is not skippable: it is waiting to be clicked.
     $("geo-skip").disabled = g.over || g.shown || !!g.pausedAt || !geoSkippable(g);
     var gs = $("geo-sec-label"), cur = !g.over && g.i < g.order.length ? secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec) : null;
-    gs.hidden = !g.anySec || g.over || !!g.pausedAt;
-    gs.style.visibility = cur ? "" : "hidden";
+    gs.hidden = !g.anySec || g.over;
+    gs.style.visibility = cur && !g.pausedAt ? "" : "hidden";
     if (!cur) gs.textContent = "\u00a0";
     if (cur) {
       gs.textContent = "in ";
@@ -11024,7 +11200,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     }
 
     var clock = $("geo-clock"), gone = (g.over ? g.t1 : (g.pausedAt || clockNow())) - g.t0;
-    var limit = opts.geoLimit * 1000;
+    // Wrong answers asked again from the results are not on the clock.
+    var limit = g.noLimit ? 0 : opts.geoLimit * 1000;
     clock.classList.remove("warn", "urgent");
     if (!limit) { clock.textContent = clockText(gone); return; }
     var left = limit - gone;
@@ -11043,6 +11220,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       if (g.results[id]) return;
       g.results[id] = "is-failed";
       g.wrong++;
+      geoPer(g, id).wrong++;
       geoMap.mark(id, "is-failed");
     });
     g.i = g.order.length;
@@ -11106,6 +11284,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       var state = g.tries ? "is-late" : "is-ok";
       g.results[target] = state;
       g.right++;
+      geoPer(g, target).right = 1;
       if (!g.tries) g.first++;
       geoMap.mark(target, state);
       geoMap.pop(target, e);
@@ -11120,6 +11299,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (g.shown) { geoMap.tip(g.names[hit], e, true); return; }
     g.tries++;
     g.wrong++;
+    geoPer(g, target).wrong++;
     geoMap.flash(hit, "is-wrong", 650);
     geoMap.tip(g.names[hit], e, true);
     if (opts.geoTries && g.tries >= opts.geoTries) {
@@ -11148,10 +11328,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
   // By section, a skip goes to the back of its own section, not the round.
   function geoSkippable(g) {
-    var left = g.order.length - g.i;
+    var end = geoEnd(g), left = end - g.i;
     if (!g.secOn) return left >= 2;
     var gi = g.groupOf[g.order[g.i]], n = 0;
-    for (var k = g.i; k < g.order.length; k++) if (g.groupOf[g.order[k]] === gi) n++;
+    for (var k = g.i; k < end; k++) if (g.groupOf[g.order[k]] === gi) n++;
     return n >= 2;
   }
 
@@ -11172,9 +11352,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   // The panel between sections; both clocks stand still behind it.
   function geoSecIntroFor(g) {
-    if (!g.secOn || g.over || g.i >= g.order.length) return null;
+    if (!g.secOn || g.over || g.isRetry || g.i >= g.order.length) return null;
     var s = secById(g.deck, (byPlaceId(g, g.order[g.i]) || {}).sec);
-    return s && (s.intro || (g.forced || {})[s.id]) && !g.introduced[s.id] ? s : null;
+    return s && (secIntroOn(s) || (g.forced || {})[s.id]) && !g.introduced[s.id] ? s : null;
   }
   function geoAskedIn(g, sid) {
     return ((g.deck && g.deck.places) || []).filter(function (p) {
@@ -11199,18 +11379,32 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function skipGeoSection() {
     var g = geoGame;
     if (!g || !g.intro) return;
+    closeRepeatMenu();
     var sid = leaveGeoIntro();
     if (!g.forced) g.forced = {};
     if (!g.skipped) g.skipped = {};
     delete g.forced[sid];
     g.introduced[sid] = true;
-    var keep = g.order.slice(0, g.i);
-    g.order.slice(g.i).forEach(function (id) {
-      if ((byPlaceId(g, id) || {}).sec === sid) g.skipped[id] = true;
-      else keep.push(id);
-    });
-    g.order = keep;
-    g.partial = true;
+    var redo = g.redo && g.redo[sid];
+    if (redo) {
+      // Let off the redo: what the section scored before stands.
+      delete g.redo[sid];
+      var rs = {};
+      redo.forEach(function (id) { rs[id] = true; });
+      var head = g.order.slice(0, g.i), tail = g.order.slice(g.i).filter(function (id) { return !rs[id]; });
+      var back = redo.filter(function (id) { return g.results[id]; });
+      redo.forEach(function (id) { if (!g.results[id]) g.skipped[id] = true; });
+      g.order = head.concat(back, tail);
+      g.i = head.length + back.length;
+    } else {
+      var keep = g.order.slice(0, g.i);
+      g.order.slice(g.i).forEach(function (id) {
+        if ((byPlaceId(g, id) || {}).sec === sid) g.skipped[id] = true;
+        else keep.push(id);
+      });
+      g.order = keep;
+      g.partial = true;
+    }
     g.tries = 0;
     g.shown = false;
     if (g.i >= g.order.length) { askPlace(); finishGeo(); return; }
@@ -11220,33 +11414,32 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     geoHud();
     saveAsYouGo();
   }
-  function repeatGeoSection() {
+  /* The section before this one again, all of it or its mistakes. They
+     are moved up to be asked next, but keep what they scored until
+     Continue on their title screen: skipped there, nothing is lost. */
+  function repeatGeoSection(mode) {
     var g = geoGame;
     if (!g || !g.intro) return;
     var secs = geoRoundSecs(g), cur = secById(g.deck, g.intro), at = secs.indexOf(cur);
     if (at <= 0) return;
     var prev = secs[at - 1];
+    var ids = geoAskedIn(g, prev.id);
+    if (mode === "miss") ids = geoMissedIn(g, ids);
+    if (!ids.length) return;
     leaveGeoIntro();
-    var ids = geoAskedIn(g, prev.id), set = {};
+    var set = {};
     ids.forEach(function (id) { set[id] = true; });
     var before = g.order.slice(0, g.i).filter(function (id) { return !set[id]; });
     var after = g.order.slice(g.i).filter(function (id) { return !set[id]; });
-    // Asked before, they count again: the total grows by them.
-    g.extra = (g.extra || 0) + (g.i - before.length);
     g.order = before.concat(shuffle(ids.slice()), after);
     g.i = before.length;
-    ids.forEach(function (id) {
-      if (g.results[id] === "is-ok") g.first--;
-      delete g.results[id];
-      if (geoMap) geoMap.mark(id, null);
-      if (g.skipped) delete g.skipped[id];
-    });
+    if (!g.redo) g.redo = {};
+    g.redo[prev.id] = ids.slice();
     if (!g.forced) g.forced = {};
     g.forced[prev.id] = true;
     g.forced[cur.id] = true;
     delete g.introduced[prev.id];
     delete g.introduced[cur.id];
-    g.partial = true;
     g.tries = 0;
     g.shown = false;
     askPlace();
@@ -11254,44 +11447,68 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     saveAsYouGo();
   }
   $("geo-sec-intro-skip").addEventListener("click", skipGeoSection);
-  $("geo-sec-intro-back").addEventListener("click", repeatGeoSection);
+  $("geo-sec-intro-back").addEventListener("click", function () {
+    var g = geoGame;
+    if (!g || !g.intro) return;
+    var secs = geoRoundSecs(g), at = secs.indexOf(secById(g.deck, g.intro));
+    if (at <= 0) return;
+    var prev = secs[at - 1], ids = geoAskedIn(g, prev.id);
+    openRepeatMenu(this, secName(prev), placesText, ids.length, geoMissedIn(g, ids).length, repeatGeoSection);
+  });
   function showGeoIntro(s) {
     var g = geoGame;
     g.pausedAt = clockNow();
     g.intro = s.id;
     g.introAt = Date.now();
+    $("geo-sec-intro").style.minHeight = $("geo-stage").offsetHeight ? $("geo-stage").offsetHeight + "px" : "";
     $("geo-stage").hidden = true;
     $("geo-sec-intro-name").textContent = secName(s);
     drawIntroActs("geo-", geoRoundSecs(g), s, g.order.slice(g.i).some(function (id) { return (byPlaceId(g, id) || {}).sec !== s.id; }));
     $("geo-sec-intro").hidden = false;
-    $("geo-sec-intro-go").focus();
+    $("geo-sec-intro-go").focus({ preventScroll: true });
     geoHud();
   }
   function endGeoIntro() {
     var g = geoGame;
     if (!g || !g.intro) return;
     if (Date.now() - (g.introAt || 0) < 500) return;
+    closeRepeatMenu();
     var id = leaveGeoIntro();
     g.introduced[id] = true;
     if (g.forced) delete g.forced[id];
+    // Continue on a section being redone: its earlier run goes now.
+    var redo = g.redo && g.redo[id];
+    if (redo) {
+      delete g.redo[id];
+      redo.forEach(function (pid) {
+        voidPlace(g, pid);
+        if (g.skipped) delete g.skipped[pid];
+      });
+    }
     askPlace();
     geoHud();
     saveAsYouGo();
   }
   $("geo-sec-intro-go").addEventListener("click", endGeoIntro);
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && geoGame && geoGame.intro && !$("scr-geo").hidden) { e.preventDefault(); endGeoIntro(); }
+    if (!geoGame || !geoGame.intro || $("scr-geo").hidden) return;
+    if (document.querySelector(".repeat-menu")) {
+      if (e.key === "Escape") { e.preventDefault(); closeRepeatMenu(); $("geo-sec-intro-back").focus({ preventScroll: true }); }
+      return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); endGeoIntro(); }
   });
 
   function skipGeo() {
     var g = geoGame;
     if (!g || g.over || g.pausedAt || !geoSkippable(g)) return;
+    var end = geoEnd(g) - 1;
     var id = g.order.splice(g.i, 1)[0];
     if (g.secOn) {
       var at = g.i;
-      while (at < g.order.length && g.groupOf[g.order[at]] === g.groupOf[id]) at++;
+      while (at < end && g.groupOf[g.order[at]] === g.groupOf[id]) at++;
       g.order.splice(at, 0, id);
-    } else g.order.push(id);
+    } else g.order.splice(end, 0, id);
     g.skips++;
     g.tries = 0;          // the next run at it starts clean
     geoHud();
@@ -11305,7 +11522,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     g.i++;
     g.tries = 0;
     g.shown = false;
-    if (g.i >= g.order.length) { askPlace(); finishGeo(); }
+    if (g.i >= geoEnd(g)) { askPlace(); finishGeo(); }
     else { askPlace(); geoHud(); saveAsYouGo(); }
   }
 
@@ -11324,7 +11541,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (geoMap) geoMap.point(pick ? g.order[g.i] : null);
     if (opts.geoMode === "type" && !g.over) {
       $("geo-answer").value = "";
-      $("geo-answer").focus();
+      $("geo-answer").focus({ preventScroll: true });
     }
   }
 
@@ -11339,6 +11556,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     // It counts against the score the same as running the round's clock
     // out does, or a round could be missed all the way through at 100%.
     g.wrong++;
+    geoPer(g, target).wrong++;
     geoMap.mark(target, "is-failed");
     geoMap.flash(target, "is-blink", 2000);
     geoMap.tipAt(target, g.names[target], true);
@@ -11414,6 +11632,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     $("geo-quit").hidden = true;
     $("geo-again").hidden = false;
     $("geo-drill").hidden = !missed.length;
+    $("geo-retry").hidden = !missed.length;
     $("geo-edit").hidden = !isSavedDeck(g.deck);
     renderGeoSubCard();
     $("geo-done").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -11457,6 +11676,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     if (verdict === "bad") {
       g.tries++;
       g.wrong++;
+      geoPer(g, target).wrong++;
       geoMap.flash(target, "is-wrong", 500);
       if (opts.geoTries && g.tries >= opts.geoTries) {
         g.results[target] = "is-failed";
@@ -11470,6 +11690,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var state = (g.tries || verdict === "almost") ? "is-late" : "is-ok";
     g.results[target] = state;
     g.right++;
+    geoPer(g, target).right = 1;
     if (state === "is-ok") g.first++;
     geoMap.mark(target, state);
     geoMap.pop(target, null);
@@ -11485,6 +11706,42 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   $("geo-again").addEventListener("click", function () {
     if (geoGame) startGeo(deckById(geoGame.deck.id) || geoGame.deck);
   });
+  /* From the results: the places missed or found late are asked again in
+     this same round, and their new answers replace the old ones. */
+  function retryGeoWrong() {
+    var g = geoGame;
+    if (!g || !g.over || !g.missed || !g.missed.length) return;
+    var missed = g.missed.slice(), ms = {};
+    missed.forEach(function (id) { ms[id] = true; voidPlace(g, id); });
+    var rest = g.order.filter(function (id) { return !ms[id]; });
+    var done = rest.filter(function (id) { return g.results[id]; });
+    var unasked = rest.filter(function (id) { return !g.results[id]; });
+    var again = g.secOn
+      ? sectionOrder(g.deck, missed.map(function (id) { return byPlaceId(g, id) || { id: id }; }), true).map(function (p) { return p.id; })
+      : shuffle(missed);
+    g.order = done.concat(again, unasked);
+    g.i = done.length;
+    g.stopAt = g.i + again.length;
+    g.isRetry = true;
+    g.noLimit = true;
+    g.timedOut = false;
+    g.t0 += clockNow() - g.t1;      // the results were not playing time
+    g.over = false;
+    g.tries = 0;
+    g.shown = false;
+    $("geo-done").hidden = true;
+    $("geo-again").hidden = $("geo-drill").hidden = $("geo-retry").hidden = $("geo-edit").hidden = true;
+    $("geo-quit").hidden = false;
+    $("geo-ask").hidden = false;
+    $("geo-skip").hidden = false;
+    window.scrollTo(0, 0);
+    askPlace();
+    stopGeoClock();
+    geoTicker = setInterval(geoHud, 250);
+    geoHud();
+    saveAsYouGo();
+  }
+  $("geo-retry").addEventListener("click", retryGeoWrong);
   $("geo-drill").addEventListener("click", function () {
     if (geoGame && geoGame.missed) startGeo(deckById(geoGame.deck.id) || geoGame.deck, geoGame.missed.slice());
   });
@@ -12968,6 +13225,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       return r.json();
     }).then(function (data) {
       SHARED = { id: id, data: data };
+      $("shared-copy").hidden = false;
       document.title = (data.title || "A quiz") + " · QuizMaker";
       if (data.kind === "geo") {
         geoPicked = (data.places || []).map(function (p) { return p; });
@@ -12986,7 +13244,63 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     });
   }
 
-  $("shared-leave").addEventListener("click", function () { location.href = siteRoot(); });
+  /* The quiz behind a link, made the visitor's own: a new quiz on their
+     shelf, theirs to edit, no longer following the one it came from. */
+  function copyShared() {
+    if (!SHARED || !SHARED.data) return null;
+    if (SHARED.copiedId) return SHARED.copiedId;
+    var x = JSON.parse(JSON.stringify(SHARED.data)), d;
+    if (x.kind === "geo") {
+      d = { id: uid(), kind: "geo", title: x.title || "Untitled map quiz", places: x.places || [],
+            sections: x.sections || [], subs: x.subs || [] };
+    } else {
+      d = { id: uid(), title: x.title || "Untitled quiz", langA: x.langA || "", langB: x.langB || "",
+            pairs: x.pairs || [], sections: x.sections || [], subs: x.subs || [], sample: false };
+    }
+    if (x.color) d.color = x.color;
+    var list = savedDecks();
+    list.unshift(d);
+    if (!writeDecks(list)) return false;
+    SHARED.copiedId = d.id;
+    return d.id;
+  }
+  function sharedTitle() {
+    return "“" + ((SHARED && SHARED.data && SHARED.data.title) || "this quiz") + "”";
+  }
+  // Into the site, and to the copy on the shelf when there is one.
+  function leaveShared() {
+    try {
+      if (SHARED && SHARED.copiedId) sessionStorage.setItem("qp-copied", JSON.stringify({ id: SHARED.copiedId, title: SHARED.data.title || "" }));
+    } catch (e) { /* storage off */ }
+    location.href = siteRoot();
+  }
+  function copiedNote(id) {
+    var b = $("shared-copy");
+    if (id === false) { b.textContent = "No room to copy it: your browser's storage is full"; return; }
+    b.textContent = "Copied to your quizzes ✓";
+    b.disabled = true;
+  }
+  $("shared-copy").addEventListener("click", function () { copiedNote(copyShared()); });
+  $("shared-leave").addEventListener("click", function () {
+    if (!SHARED || !SHARED.data || SHARED.copiedId) { leaveShared(); return; }
+    $("shared-ask-q").textContent = "Copy " + sharedTitle() + " to your quizzes first? The copy is yours to keep and change.";
+    $("shared-ask").hidden = false;
+    $("shared-ask-copy").focus({ preventScroll: true });
+  });
+  $("shared-ask-copy").addEventListener("click", function () {
+    var id = copyShared();
+    if (id === false) { copiedNote(false); $("shared-ask").hidden = true; return; }
+    leaveShared();
+  });
+  $("shared-ask-go").addEventListener("click", leaveShared);
+  // Arrived from a quiz link with a copy made: say where it went.
+  function copiedArrival() {
+    var c = null;
+    try { c = JSON.parse(sessionStorage.getItem("qp-copied") || "null"); sessionStorage.removeItem("qp-copied"); } catch (e) { /* storage off */ }
+    if (!c || !deckById(c.id)) return;
+    flash("“" + (c.title || "The quiz") + "” is now in your quizzes.", "info");
+    requestAnimationFrame(function () { centreCard(c.id); });
+  }
 
   /* ---------------- boot ---------------- */
   function start(saved) {
@@ -12995,7 +13309,6 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       opts.dir = storedOpts.dir === "ba" ? "ba" : "ab";
       opts.accents = !!storedOpts.accents;
       opts.typo = storedOpts.typo !== false;
-      opts.retry = storedOpts.retry !== false;
       opts.secShuffle = storedOpts.secShuffle !== false;
       opts.limit = [0, 10, 20, 30].indexOf(storedOpts.limit) >= 0 ? storedOpts.limit : 0;
       opts.mode = storedOpts.mode === "choice" ? "choice" : "type";
@@ -13036,6 +13349,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     welcomeBack();
     navInit();
     syncBoot();
+    copiedArrival();
   }
 
   if (window.claude && window.claude.hot) {
@@ -13051,7 +13365,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
 })();
 </script>
-<p class="build-stamp">build 3f4b3547</p>
+<p class="build-stamp">build 8de2d9c0</p>
 
 <div class="update-nudge" id="update-nudge" role="status" hidden>
   <span>A new version is ready.</span>
