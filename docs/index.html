@@ -442,7 +442,19 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
 .track{height:3px;background:var(--rule);border-radius:2px;overflow:hidden;margin-bottom:22px}
 .track span{display:block;height:100%;background:var(--accent);width:0;transition:width .3s ease}
 
-.stage{padding:30px 24px 24px;text-align:center}
+.stage{padding:30px 24px 24px;text-align:center;position:relative}
+/* Flashcard mode: the back of the card lies over the front, which keeps
+   its size and everything typed in it. */
+.card-back{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:24px;border-radius:inherit;background:var(--surface);cursor:pointer}
+.card-back-ans{font-family:var(--serif);font-size:clamp(24px,5vw,34px);font-weight:600;color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
+.card-back-hint,.flip-hint{font-size:12px;color:var(--faint)}
+.stage.is-flash{cursor:pointer}
+.stage.is-flash input,.stage.is-flash button{cursor:auto}
+.stage.is-flash button{cursor:pointer}
+.stage.flip-anim{animation:card-flip .32s ease}
+@keyframes card-flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.stage.flip-anim{animation:none}}
 .ask{font-size:12px;color:var(--faint);letter-spacing:.09em;text-transform:uppercase;font-weight:600;margin-bottom:14px}
 .word{font-family:var(--serif);font-size:clamp(34px,9vw,50px);font-weight:500;line-height:1.12;letter-spacing:-.02em;overflow-wrap:anywhere}
 .word-note{font-family:var(--serif);font-style:italic;font-size:15px;color:var(--muted);margin-top:6px}
@@ -787,6 +799,10 @@ body.is-shared #pick-sec,body.is-shared #geo-pick-bar,body.is-shared .geo-chip .
 /* The bin is already absolutely placed in the corner; it only needs
    lifting above the front panel, never repositioning. */
 .folder-card .card-del{z-index:3;top:45px}   /* on the front panel, level with the name */
+.folder-card .card-share{z-index:3;top:45px}
+.folder-card .folder-name{width:calc(100% - 60px)}
+.folder-card.is-shared .card-share button{color:var(--ok)}
+.folder-card.just-added{outline:2px solid var(--accent);outline-offset:3px}
 
 .folder-card:hover{transform:translateY(-1px);filter:saturate(1.05) brightness(1.03)}
 .folder-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1900,6 +1916,13 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
         </div>
         <button class="switch" id="sw-typo" role="switch" aria-checked="true" aria-label="Forgive one typo"></button>
       </div>
+      <div class="opt" id="opt-flash">
+        <div>
+          <div class="opt-label">Flashcard mode</div>
+          <div class="opt-desc">Click the question card to flip it over and see the answer; click again to flip back. A word you peek at counts as incorrect.</div>
+        </div>
+        <button class="switch" id="sw-flash" role="switch" aria-checked="false" aria-label="Flashcard mode"></button>
+      </div>
       <div class="opt" id="opt-secshuffle" hidden>
         <div>
           <div class="opt-label">Shuffle sections</div>
@@ -1952,6 +1975,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       <div class="choices" id="choices" hidden></div>
       <div class="verdict" id="verdict"></div>
       <div class="stage-foot" id="stage-foot"></div>
+      <div class="card-back" id="card-back" hidden>
+        <div class="eyebrow">Answer</div>
+        <div class="card-back-ans" id="card-back-ans"></div>
+        <div class="card-back-hint">Click to flip back</div>
+      </div>
       <div class="sub-panel" id="sub-panel" hidden></div>
     </div>
 
@@ -2324,7 +2352,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- state ---------------- */
   var deck = null;
-  var opts = { dir: "ab", accents: false, typo: true, limit: 0, secShuffle: true,
+  var opts = { dir: "ab", accents: false, typo: true, flash: false, limit: 0, secShuffle: true,
                mode: "type", choices: 4,
                geoLimit: 0, geoPlace: 0, geoTries: 3, geoMode: "click" };
   var game = null;
@@ -2437,6 +2465,14 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     return res;
   }
 
+  /* A leading article is not what is tested, so it may be left off -- but
+     one that is typed has to be the right gender: "el amiga" is not "la
+     amiga". Definite or indefinite does not matter ("un perro" passes for
+     "el perro"); masculine or feminine does. */
+  var ART_GENDER = { el: "m", un: "m", los: "m", unos: "m", la: "f", una: "f", las: "f", unas: "f" };
+  function artGender(s) { var m = /^(\S+) /.exec(s); return m ? ART_GENDER[m[1]] || null : null; }
+  function articleClash(a, b) { var x = artGender(a), y = artGender(b); return !!(x && y && x !== y); }
+
   function judgeRaw(typed, accepted, keepNotation) {
     var plain = fold(typed, opts.accents, keepNotation);
     var full = fold(asTypedInFull(typed), opts.accents, keepNotation);
@@ -2450,7 +2486,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     for (i = 0; i < accepted.length; i++) {
       pool = pick(accepted[i]);
       for (k = 0; k < pool.length; k++) {
-        if (got === pool[k] || gotTrim === pool[k]) return { verdict: "ok", target: accepted[i] };
+        if (got === pool[k]) return { verdict: "ok", target: accepted[i] };
+        if (gotTrim === pool[k] && !articleClash(got, pool[0])) return { verdict: "ok", target: accepted[i] };
       }
     }
     if (opts.typo && plain.length >= 3) {
@@ -3505,7 +3542,21 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   var GENDER_ENDINGS = { a: 1, as: 1, os: 1, es: 1 };
   var VOWEL = /[aeiouáéíóúü]/i;
 
+  /* An article in both genders, written whole: "el/la", "un/una",
+     "los/las", "unos/unas", either way round. It is a gender form like
+     "amigo/a" and agrees with the endings beside it: "el/la amigo/a" is
+     "el amigo" or "la amiga". Masculine first, as the endings are. */
+  var ARTICLE_PAIR = { el: "el|la", la: "el|la", un: "un|una", una: "un|una",
+                       los: "los|las", las: "los|las", unos: "unos|unas", unas: "unos|unas" };
+  function articleForms(base, sfx) {
+    var a = base.toLowerCase(), b = sfx.toLowerCase();
+    if (!ARTICLE_PAIR[a] || ARTICLE_PAIR[a] !== ARTICLE_PAIR[b] || a === b) return null;
+    return ARTICLE_PAIR[a].split("|")[0] === a ? [base, sfx] : [sfx, base];
+  }
+
   function genderForms(base, sfx) {
+    var art = articleForms(base, sfx);
+    if (art) return art;
     if (base.length < 4) return null;
     if (!GENDER_ENDINGS[sfx.toLowerCase()]) return null;
     var cut = base.length - sfx.length;
@@ -3524,7 +3575,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
      because a separator splits the whole phrase and would leave the rest
      of the words stranded on one side of it. */
   function expandGenderForms(text) {
-    var re = /([A-Za-zÀ-ÿ]{2,})\/([A-Za-zÀ-ÿ]{1,3})(?![A-Za-zÀ-ÿ])/g;
+    var re = /([A-Za-zÀ-ÿ]{2,})\/([A-Za-zÀ-ÿ]{1,4})(?![A-Za-zÀ-ÿ])/g;
     var pieces = [], slots = [], last = 0, m;
     var anyFull = false;
     while ((m = re.exec(text))) {
@@ -3631,7 +3682,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     return unescapeText(String(t == null ? "" : t).replace(/\{\s*\d+\s*:/g, "{"));
   }
 
-  var GENDER_SLOT = /([A-Za-zÀ-ÿ]{2,})\/([A-Za-zÀ-ÿ]{1,3})(?![A-Za-zÀ-ÿ])/g;
+  var GENDER_SLOT = /([A-Za-zÀ-ÿ]{2,})\/([A-Za-zÀ-ÿ]{1,4})(?![A-Za-zÀ-ÿ])/g;
 
   /* Every gender form in a text: "honesto/a" swaps its "o" for an "a", so
      the "o", the slash and the "a" are its two choices. One that only adds
@@ -3644,7 +3695,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       var base = m[1], sfx = m[2], forms = genderForms(base, sfx);
       if (!forms) continue;
       var swap = forms[1] !== base + sfx;
-      var cut = swap ? base.length - sfx.length : base.length - 1;
+      // An article's two choices are the whole words either side.
+      var cut = articleForms(base, sfx) ? 0 : swap ? base.length - sfx.length : base.length - 1;
       out.push({ ws: m.index, cut: m.index + cut, slash: m.index + base.length, end: m.index + m[0].length });
     }
     return out;
@@ -4734,6 +4786,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       ["{the/a} {dog/cat}", "Several either-ors each get their own shade. One choice is wanted from each."],
       ["(to) be (able/capable)", "An either-or in brackets is optional as well."],
       ["honesto/a", "A gender form is an either-or of its endings: honesto or honesta."],
+      ["el/la amigo/a", "So is an article in both genders (el/la, un/una, los/las, unos/unas), and it agrees with the endings: el amigo or la amiga."],
       ["trabajador(a)", "An ending that is only added is optional."],
       ["say\\/tell", "A slash or comma with a backslash in front of it in the word box is plain text: it is typed as written, not a choice. The backslash is only shown there."],
       ["{say}", "Red: an either-or needs at least two choices."]
@@ -5548,6 +5601,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   }
   bindSwitch("sw-accents", "accents");
   bindSwitch("sw-typo", "typo");
+  bindSwitch("sw-flash", "flash");
   function drawSecShuffle() {
     ["sw-secshuffle", "geo-sw-secshuffle"].forEach(function (id) {
       $(id).setAttribute("aria-checked", String(opts.secShuffle !== false));
@@ -5827,6 +5881,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     $("opt-choices").hidden = !choosing;
     $("opt-accents").hidden = choosing;
     $("opt-typo").hidden = choosing;
+    $("opt-flash").hidden = choosing;
     $("mode-desc").textContent = choosing
       ? "Pick the right answer from coloured tiles."
       : "Type the translation from memory.";
@@ -5864,6 +5919,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function applyOpts() {
     $("sw-accents").setAttribute("aria-checked", String(opts.accents));
     $("sw-typo").setAttribute("aria-checked", String(opts.typo));
+    $("sw-flash").setAttribute("aria-checked", String(!!opts.flash));
     drawSecShuffle();
     Array.prototype.forEach.call($("dir-seg").children, function (c) {
       c.setAttribute("aria-pressed", String(c.getAttribute("data-dir") === opts.dir));
@@ -6033,6 +6089,18 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     stage.removeAttribute("data-state");
     $("verdict").textContent = "";
     $("stage-foot").textContent = "";
+    game.flipped = false;
+    $("card-back").hidden = true;
+    stage.classList.remove("flip-anim");
+    stage.classList.toggle("is-flash", flashOn());
+    if (game.peekedKey && game.peekedKey !== pairKey(game.current)) game.peekedKey = null;
+    if (flashOn()) {
+      var fh = document.createElement("span");
+      fh.className = "flip-hint";
+      fh.textContent = game.peekedKey ? "Peeked: this word counts as incorrect"
+                                      : "Click the card to see the answer · a peek counts as incorrect";
+      $("stage-foot").appendChild(fh);
+    }
 
     var p = game.current;
     var prompt = opts.dir === "ab" ? p.a : p.b;
@@ -6082,6 +6150,41 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     c.classList.remove("warn", "urgent");
     c.textContent = clockText(opts.limit ? opts.limit * 1000 : 0);
   }
+
+  /* ---------------- flashcard mode ----------------
+     In a typing round, a click on the card (not the answer box or a
+     button) turns it over to show the answer as the sheet has it, and
+     another turns it back with everything as it was. The clocks keep
+     going, and a word looked at counts as incorrect whatever is typed. */
+  function flashOn() { return !!opts.flash && opts.mode !== "choice"; }
+  function setFlipped(on, animate) {
+    var st = $("stage");
+    if (!!game.flipped === on) return;
+    game.flipped = on;
+    var swap = function () {
+      if (!game || game.locked || game.flipped !== on) return;
+      $("card-back").hidden = !on;
+      if (on) $("answer").blur();
+      else $("answer").focus({ preventScroll: true });
+    };
+    st.classList.remove("flip-anim");
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!animate || still) { swap(); return; }
+    void st.offsetWidth;
+    st.classList.add("flip-anim");
+    setTimeout(swap, 160);
+  }
+  $("stage").addEventListener("click", function (e) {
+    if (!game || game.over || game.locked || game.intro || !game.current || !flashOn()) return;
+    if (!game.flipped && e.target.closest("input, button, a, textarea, .chars, .sub-panel")) return;
+    if (!game.flipped) {
+      game.peekedKey = pairKey(game.current);
+      $("card-back-ans").textContent = rawAnswers(game.current).map(readable).join("  ·  ");
+      var fh = $("stage-foot").querySelector(".flip-hint");
+      if (fh) fh.textContent = "Peeked: this word counts as incorrect";
+    }
+    setFlipped(!game.flipped, true);
+  });
 
   /* The panel between sections. The clock is already held -- it stops
      when a word is answered -- and stays held until Continue. */
@@ -6284,6 +6387,11 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var input = $("answer");
     var typed = choosing ? (chosen == null ? "" : chosen) : input.value.trim();
     if (!timedOut && !typed) return;
+    var peeked = !!game.peekedKey && !!game.current && game.peekedKey === pairKey(game.current);
+    game.peekedKey = null;
+    game.flipped = false;
+    $("card-back").hidden = true;
+    $("stage").classList.remove("is-flash", "flip-anim");
 
     var spent = holdClock();
     game.locked = true;
@@ -6299,6 +6407,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     var res = timedOut ? { verdict: "bad", target: choosing ? game.correctOption : accepted[0] }
             : choosing ? { verdict: chosen === game.correctOption ? "ok" : "bad", target: game.correctOption }
             : judge(typed, accepted, !!p.literal);
+    if (peeked) res = { verdict: "bad", target: accepted[0], peeked: true };
     var stage = $("stage");
     var verdict = $("verdict");
     verdict.textContent = "";
@@ -6354,7 +6463,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     } else {
       game.streak = 0;
       stage.setAttribute("data-state", "bad");
-      head.textContent = timedOut ? "Time's up" : "Incorrect";
+      head.textContent = timedOut ? "Time's up" : res.peeked ? "Peeked · counts as incorrect" : "Incorrect";
       answerLine();
       game.review.push({ pair: p, typed: typed, target: res.target, near: false });
     }
@@ -7961,7 +8070,10 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
   /* ---------------- folders ---------------- */
   function foldersList() { return readStore("qp:folders", []); }
-  function saveFolders(list) { writeStore("qp:folders", list); }
+  function saveFolders(list) {
+    writeStore("qp:folders", list);
+    if (typeof refreshShares === "function") refreshShares();
+  }
 
   function folderById(id) {
     var list = foldersList();
@@ -8060,6 +8172,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   function trashFolder(id) {
     var f = folderById(id);
     if (!f) return;
+    // The link dies with the folder, as a quiz's does.
+    if (f.share) { unpublishShare({ share: f.share, title: f.name || "a folder" }); delete f.share; }
     toTrash("folder", JSON.parse(JSON.stringify(f)));
     saveFolders(foldersList().filter(function (x) { return x.id !== id; }));
     // Folders nested inside it rise to where it was, by the same reasoning.
@@ -8635,7 +8749,8 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
   /* ---------------- a folder ---------------- */
   function folderCard(f) {
     var card = document.createElement("div");
-    card.className = "folder-card";
+    card.className = "folder-card" + (f.share ? " is-shared" : "");
+    card.dataset.id = f.id;
     card.setAttribute("role", "button");
     card.tabIndex = 0;
 
@@ -8665,6 +8780,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       trashFolder(f.id);
       renderSaved();
     }));
+    card.appendChild(folderShareButton(f));
     var flap = document.createElement("div");
     flap.className = "flap";
 
@@ -12011,6 +12127,54 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       });
   }
 
+  /* A folder shared: everything inside it, folders within folders and all,
+     as one file. Quizzes go as their own shares would; a sub-list sitting
+     in the folder goes as a quiz of its words. Folders by key, so the
+     copy can be rebuilt with ids of its own. */
+  function folderPayload(fid) {
+    var root = folderById(fid);
+    if (!root) return null;
+    var folders = [], quizzes = [], n = 0, seen = {};
+    (function walk(id, parentKey) {
+      if (seen[id]) return;
+      seen[id] = true;
+      var f = folderById(id), key = "k" + (n++);
+      folders.push({ key: key, name: f.name || "Untitled folder", parent: parentKey });
+      savedDecks().forEach(function (d) {
+        if (folderOf(d) !== id) return;
+        var q = null;
+        if (isSub(d)) {
+          var owner = deckById(d.ofDeck);
+          if (owner && subAt(owner, d.subPath)) q = sharePayload(owner, d.subPath);
+        } else q = sharePayload(d);
+        if (q) { q.folder = key; quizzes.push(q); }
+      });
+      foldersIn(id).forEach(function (c) { walk(c.id, key); });
+    })(fid, null);
+    return { v: 1, kind: "folder", title: root.name || "Untitled folder", folders: folders, quizzes: quizzes };
+  }
+  function folderLink(id) { return siteRoot() + "?f=" + id; }
+  function publishFolderShare(fid, done) {
+    var f = folderById(fid);
+    if (!f) { var gone = new Error("That folder is gone."); if (done) done(gone); return Promise.reject(gone); }
+    var id = f.share && f.share.id ? f.share.id : "f" + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3);
+    var payload = folderPayload(fid), text = JSON.stringify(payload), hash = shareHash(text);
+    return ghPut(sharedPath(id), text, f.share && f.share.sha, "Share folder “" + payload.title + "”")
+      .then(function (res) {
+        var list = foldersList();
+        list.forEach(function (x) {
+          if (x.id === fid) x.share = { id: id, sha: res.content && res.content.sha, hash: hash, at: Date.now() };
+        });
+        writeStore("qp:folders", list);
+        renderSaved();
+        if (done) done(null, id);
+        return id;
+      }, function (err) {
+        if (done) done(err);
+        throw err;
+      });
+  }
+
   function unpublishShare(d) {
     if (!d || !d.share || !ghToken()) return;
     ghFetch(sharedPath(d.share.id), {
@@ -12038,12 +12202,20 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
           publishShare(d).catch(function () { /* reported when the panel is opened */ });
         }
         // Sub-lists shared on their own follow their words the same way.
+        // (Folders are seen to below.)
         allSubs(d).forEach(function (node) {
           var sb = node.sub;
           if (!sb.share || !sb.share.id) return;
           if (shareHash(JSON.stringify(sharePayload(d, node.path))) === sb.share.hash) return;
           publishShare(d, null, node.path).catch(function () { /* reported when the panel is opened */ });
         });
+      });
+      foldersList().forEach(function (f) {
+        if (!f.share || !f.share.id) return;
+        var p = folderPayload(f.id);
+        if (p && shareHash(JSON.stringify(p)) !== f.share.hash) {
+          publishFolderShare(f.id).catch(function () { /* reported when the panel is opened */ });
+        }
       });
     }, 1200);
   }
@@ -12194,7 +12366,103 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     body.appendChild(stop);
   }
 
-  function askForToken(d, body, path) {
+  function folderShareButton(f) {
+    var wrap = document.createElement("div");
+    wrap.className = "card-share";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.title = f.share ? "Shared — show the link" : "Make a link to this folder";
+    b.setAttribute("aria-label", b.title);
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3M8 7l4-4 4 4"></path></svg>';
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      openFolderShare(f.id);
+    });
+    wrap.appendChild(b);
+    return wrap;
+  }
+
+  function openFolderShare(fid) {
+    var f = folderById(fid);
+    if (!f) return;
+    var body = $("share-body");
+    body.textContent = "";
+    $("share-panel").dataset.mode = "folder";
+    $("share-title").textContent = "Share “" + (f.name || "Untitled folder") + "”";
+    $("share-panel").hidden = false;
+    $("share-scrim").hidden = false;
+    if (!ghToken()) { askForToken(null, body, null, function () { openFolderShare(fid); }); return; }
+    var note = document.createElement("p");
+    note.className = "share-note";
+    note.textContent = f.share ? "Bringing the link up to date…" : "Making the link…";
+    body.appendChild(note);
+    publishFolderShare(fid, function (err, id) {
+      if (err) {
+        note.className = "share-note warn";
+        note.textContent = (err.status === 401 || err.status === 403)
+          ? "GitHub would not accept that token. It needs Contents: read and write on " + GH.owner + "/" + GH.repo + "."
+          : "That did not work: " + err.message;
+        var again = document.createElement("button");
+        again.type = "button";
+        again.className = "btn btn-sm";
+        again.style.marginTop = "12px";
+        again.textContent = "Use a different token";
+        again.addEventListener("click", function () { setGhToken(""); openFolderShare(fid); });
+        body.appendChild(again);
+        return;
+      }
+      body.textContent = "";
+      var p = document.createElement("p");
+      p.textContent = "Anyone with this link gets the offer of their own copy of this folder and everything in it, sub-folders too. The link always gives the folder as it is now: change it here and the link follows, about half a minute later. Copies already taken are theirs and do not change.";
+      body.appendChild(p);
+      var row = document.createElement("div");
+      row.className = "share-link";
+      var field = document.createElement("input");
+      field.readOnly = true;
+      field.value = folderLink(id);
+      var copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "btn btn-sm btn-primary";
+      copy.textContent = "Copy";
+      copy.addEventListener("click", function () {
+        field.select();
+        try { document.execCommand("copy"); } catch (e) { /* the clipboard API below */ }
+        if (navigator.clipboard) navigator.clipboard.writeText(field.value).catch(function () {});
+        copy.textContent = "Copied";
+        setTimeout(function () { copy.textContent = "Copy"; }, 1600);
+      });
+      row.appendChild(field);
+      row.appendChild(copy);
+      body.appendChild(row);
+      var wait = document.createElement("p");
+      wait.className = "share-note";
+      wait.textContent = "A new link works once GitHub has published it, which takes about half a minute.";
+      body.appendChild(wait);
+      var stop = document.createElement("button");
+      stop.type = "button";
+      stop.className = "btn btn-sm";
+      stop.style.marginTop = "14px";
+      stop.textContent = "Stop sharing";
+      stop.addEventListener("click", function () {
+        confirmOn(stop, "Kill the link?", function () {
+          var list = foldersList();
+          list.forEach(function (x) {
+            if (x.id !== fid || !x.share) return;
+            unpublishShare({ share: x.share, title: x.name || "a folder" });
+            delete x.share;
+          });
+          writeStore("qp:folders", list);
+          renderSaved();
+          closeShare();
+        });
+      });
+      body.appendChild(stop);
+    });
+  }
+
+  function askForToken(d, body, path, again) {
     var p = document.createElement("p");
     p.textContent = "A shared quiz is a file in this site's own repository, so this browser needs permission to write there. Paste a GitHub token once: it stays in this browser and never goes into the site, which is why no one else can publish or change your quizzes.";
     body.appendChild(p);
@@ -12247,7 +12515,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       var said = body.querySelector(".token-trouble");
       if (said) said.remove();
       checkToken().then(function () {
-        openShare(d, path);
+        if (again) again(); else openShare(d, path);
       }, function (err) {
         setGhToken("");
         go.disabled = false;
@@ -13244,12 +13512,9 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     });
   }
 
-  /* The quiz behind a link, made the visitor's own: a new quiz on their
-     shelf, theirs to edit, no longer following the one it came from. */
-  function copyShared() {
-    if (!SHARED || !SHARED.data) return null;
-    if (SHARED.copiedId) return SHARED.copiedId;
-    var x = JSON.parse(JSON.stringify(SHARED.data)), d;
+  // A quiz of one's own from what a link carries.
+  function deckFromShared(data) {
+    var x = JSON.parse(JSON.stringify(data)), d;
     if (x.kind === "geo") {
       d = { id: uid(), kind: "geo", title: x.title || "Untitled map quiz", places: x.places || [],
             sections: x.sections || [], subs: x.subs || [] };
@@ -13258,6 +13523,15 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
             pairs: x.pairs || [], sections: x.sections || [], subs: x.subs || [], sample: false };
     }
     if (x.color) d.color = x.color;
+    return d;
+  }
+
+  /* The quiz behind a link, made the visitor's own: a new quiz on their
+     shelf, theirs to edit, no longer following the one it came from. */
+  function copyShared() {
+    if (!SHARED || !SHARED.data) return null;
+    if (SHARED.copiedId) return SHARED.copiedId;
+    var d = deckFromShared(SHARED.data);
     var list = savedDecks();
     list.unshift(d);
     if (!writeDecks(list)) return false;
@@ -13293,6 +13567,109 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     leaveShared();
   });
   $("shared-ask-go").addEventListener("click", leaveShared);
+  /* A folder link, ?f=<id>: the site opens as usual, and offers a copy of
+     the folder. Saying no leaves everything as it was, and the link asks
+     again next time. A folder already copied from this link is shown
+     where it is, with the offer of a fresh copy. */
+  function folderShareId() {
+    var m = /[?&]f=([A-Za-z0-9_-]+)/.exec(location.search);
+    return m ? m[1] : null;
+  }
+  function folderArrival() {
+    var id = folderShareId();
+    if (!id) return;
+    try { history.replaceState(history.state, "", location.pathname + location.hash); } catch (e) { /* old browser */ }
+    fetch("s/" + id + ".json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (!data || data.kind !== "folder") throw new Error("not a folder");
+      offerFolder(id, data);
+    }).catch(function () {
+      flash("That shared folder could not be found. The link may have been stopped — or it may be less than a minute old, since GitHub takes about that long to publish one.");
+    });
+  }
+  function copyFolderShare(id, data) {
+    var folders = foldersList(), decks = savedDecks(), keyTo = {}, rootId = null;
+    (data.folders || []).forEach(function (f) {
+      var nid = "f" + uid().slice(1);
+      keyTo[f.key] = nid;
+      var nf = { id: nid, name: f.name || "Untitled folder", parent: f.parent && keyTo[f.parent] ? keyTo[f.parent] : null };
+      if (!f.parent) { nf.from = id; rootId = nid; }
+      folders.push(nf);
+    });
+    if (!rootId) return null;
+    (data.quizzes || []).forEach(function (q) {
+      var d = deckFromShared(q);
+      d.folder = keyTo[q.folder] || rootId;
+      decks.push(d);
+    });
+    if (!writeDecks(decks)) { storageFull(); return null; }
+    saveFolders(folders);
+    return rootId;
+  }
+  // Brought into view on the shelf, and picked out for a moment.
+  function showFolderCard(fid) {
+    var f = folderById(fid);
+    if (!f) return;
+    show("intake");
+    if (currentFolder !== parentOf(f)) openFolder(parentOf(f));
+    else renderSaved();
+    requestAnimationFrame(function () {
+      var el = document.querySelector('#folder-list .folder-card[data-id="' + fid + '"]');
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, (window.scrollY || 0) + r.top + r.height / 2 - window.innerHeight / 2), behavior: "smooth" });
+      el.classList.add("just-added");
+      setTimeout(function () { el.classList.remove("just-added"); }, 2600);
+    });
+  }
+  function offerFolder(id, data) {
+    var have = foldersList().filter(function (f) { return f.from === id; })[0];
+    var name = "“" + (data.title || "Untitled folder") + "”";
+    var nq = (data.quizzes || []).length, nf = Math.max(0, (data.folders || []).length - 1);
+    var what = nq + (nq === 1 ? " quiz" : " quizzes") + (nf ? " in " + (nf + 1) + " folders" : "");
+    var body = $("share-body");
+    body.textContent = "";
+    $("share-panel").dataset.mode = "folder-in";
+    $("share-title").textContent = have ? "You have this folder" : "A folder shared with you";
+    $("share-panel").hidden = false;
+    $("share-scrim").hidden = false;
+    var p = document.createElement("p");
+    p.textContent = have
+      ? "You already have " + name + " — it's on your shelf. You can take a fresh copy as well, with whatever has changed since."
+      : "Someone shared the folder " + name + " with you: " + what + ". Get your own copy? It's yours to change, and it won't change when theirs does.";
+    body.appendChild(p);
+    var row = document.createElement("div");
+    row.className = "shared-acts";
+    row.style.justifyContent = "flex-start";
+    row.style.marginTop = "14px";
+    var yes = document.createElement("button");
+    yes.type = "button";
+    yes.className = "btn btn-sm btn-primary";
+    yes.textContent = have ? "Get a fresh copy" : "Get a copy";
+    yes.addEventListener("click", function () {
+      var made = copyFolderShare(id, data);
+      closeShare();
+      if (!made) return;
+      flash(name + " is now in your quizzes.", "info");
+      showFolderCard(made);
+    });
+    var no = document.createElement("button");
+    no.type = "button";
+    no.className = "btn btn-sm";
+    no.textContent = have ? "Show me mine" : "No thanks";
+    no.addEventListener("click", function () {
+      closeShare();
+      if (have) showFolderCard(have.id);
+    });
+    row.appendChild(yes);
+    row.appendChild(no);
+    body.appendChild(row);
+    if (have) showFolderCard(have.id);
+    yes.focus({ preventScroll: true });
+  }
+
   // Arrived from a quiz link with a copy made: say where it went.
   function copiedArrival() {
     var c = null;
@@ -13309,6 +13686,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
       opts.dir = storedOpts.dir === "ba" ? "ba" : "ab";
       opts.accents = !!storedOpts.accents;
       opts.typo = storedOpts.typo !== false;
+      opts.flash = !!storedOpts.flash;
       opts.secShuffle = storedOpts.secShuffle !== false;
       opts.limit = [0, 10, 20, 30].indexOf(storedOpts.limit) >= 0 ? storedOpts.limit : 0;
       opts.mode = storedOpts.mode === "choice" ? "choice" : "type";
@@ -13350,6 +13728,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
     navInit();
     syncBoot();
     copiedArrival();
+    folderArrival();
   }
 
   if (window.claude && window.claude.hot) {
@@ -13365,7 +13744,7 @@ body.is-shared .unfin,body.is-shared #deck-lists,body.is-shared #geo-lists{displ
 
 })();
 </script>
-<p class="build-stamp">build 8de2d9c0</p>
+<p class="build-stamp">build 882c8308</p>
 
 <div class="update-nudge" id="update-nudge" role="status" hidden>
   <span>A new version is ready.</span>
